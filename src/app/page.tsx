@@ -9,7 +9,8 @@ import {
 } from "@/lib/detectLanguage";
 import { normalizeSpokenSizes } from "@/lib/normalize";
 import { labelForMissingField, parseQuery } from "@/lib/parseQuery";
-import { BrowserSpeechEngine, speechLangForUi } from "@/lib/voice/engine";
+import { PreferShrutiEngine, createVoiceEngine } from "@/lib/voice/createEngine";
+import { speechLangForUi, type VoiceEngine } from "@/lib/voice/engine";
 import styles from "./page.module.css";
 
 type MicState = "idle" | "listening" | "processing" | "error";
@@ -55,8 +56,8 @@ export default function Home() {
   const [micState, setMicState] = useState<MicState>("idle");
   const [micMessage, setMicMessage] = useState<string | null>(null);
   const [voiceProgress, setVoiceProgress] = useState<string | null>(null);
-  const [usingBrowserSpeech, setUsingBrowserSpeech] = useState(true);
-  const engineRef = useRef<BrowserSpeechEngine | null>(null);
+  const [usingBrowserSpeech, setUsingBrowserSpeech] = useState(false);
+  const engineRef = useRef<VoiceEngine | null>(null);
   const micStateRef = useRef<MicState>("idle");
   const displayLangRef = useRef<Lang>(displayLang);
   const liveTranscriptRef = useRef("");
@@ -70,9 +71,35 @@ export default function Home() {
   }, [displayLang]);
 
   useEffect(() => {
-    engineRef.current = new BrowserSpeechEngine();
-    setUsingBrowserSpeech(true);
-    return () => engineRef.current?.abort();
+    let cancelled = false;
+    void createVoiceEngine({
+      onProgress: (loaded, total) => {
+        if (cancelled) return;
+        const mb = (n: number) => (n / 1e6).toFixed(1);
+        setVoiceProgress(
+          t(displayLangRef.current, "shruti_loading", {
+            loaded: mb(loaded),
+            total: mb(total),
+          }),
+        );
+      },
+    }).then((engine) => {
+      if (cancelled) {
+        engine.abort();
+        return;
+      }
+      engineRef.current = engine;
+      const browser =
+        engine instanceof PreferShrutiEngine
+          ? engine.isUsingBrowserSpeech()
+          : engine.constructor.name === "BrowserSpeechEngine";
+      setUsingBrowserSpeech(browser);
+      if (browser) setMicMessage(t(displayLangRef.current, "shruti_fallback"));
+    });
+    return () => {
+      cancelled = true;
+      engineRef.current?.abort();
+    };
   }, []);
 
   const examples = useMemo(
@@ -193,6 +220,15 @@ export default function Home() {
         setDraft(text);
         setTranscript(text);
       },
+      onProgress: (loaded, total) => {
+        const mb = (n: number) => (n / 1e6).toFixed(1);
+        setVoiceProgress(
+          t(displayLangRef.current, "shruti_loading", {
+            loaded: mb(loaded),
+            total: mb(total),
+          }),
+        );
+      },
       onError: (code) => {
         const msg = mapMicError(code);
         if (code === "aborted" || code === "no_speech") {
@@ -205,6 +241,9 @@ export default function Home() {
       onEnd: (hadText) => {
         setMicState("processing");
         setVoiceProgress(null);
+        if (engineRef.current instanceof PreferShrutiEngine) {
+          setUsingBrowserSpeech(engineRef.current.isUsingBrowserSpeech());
+        }
         const text = liveTranscriptRef.current.trim();
         if (text) {
           applyParse(text);

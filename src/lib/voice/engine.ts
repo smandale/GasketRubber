@@ -13,6 +13,8 @@ export type VoiceEngineHandlers = {
   onFinal?: (text: string) => void;
   onError?: (code: VoiceEngineErrorCode) => void;
   onEnd?: (hadText: boolean) => void;
+  /** Model download progress (bytes). Used by on-device Shruti. */
+  onProgress?: (loaded: number, total: number) => void;
 };
 
 export interface VoiceEngine {
