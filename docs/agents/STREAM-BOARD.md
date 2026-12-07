@@ -13,4 +13,4 @@
 | T-009 | Smoke-test app | DONE | hanuman | Home + `/api/health` built after owner `proceed`. Redeploy on Vercel to verify. |
 | T-010 | Create Vercel project; connect repo; set Supabase region and keys | DONE | Owner | Vercel `gasket-rubber`; env vars set; Supabase Mumbai confirmed. |
 | T-011 | Repository state check / GitHub push | DONE | hanuman | `main` and `dev` on https://github.com/smandale/GasketRubber.git. |
-| T-012 | Smoke deploy verification | OPEN | Owner | After push: open `https://gasket-rubber.vercel.app/api/health` and confirm `{ "ok": true }`. |
+| T-012 | Smoke deploy verification | DONE | hanuman | Live check: `https://gasket-rubber.vercel.app/api/health` returns `{ "ok": true }`; home HTTP 200. |

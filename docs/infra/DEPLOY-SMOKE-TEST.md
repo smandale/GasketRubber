@@ -21,7 +21,7 @@ Prove the Next.js app on Vercel can boot and reach Supabase with server-side cre
 - [x] Vercel project `gasket-rubber` with env vars (T-010).
 - [x] Supabase Mumbai confirmed.
 - [x] Owner typed `proceed`.
-- [ ] Open `https://gasket-rubber.vercel.app/api/health` after this commit deploys; expect `{ "ok": true }` (T-012).
+- [x] Open `https://gasket-rubber.vercel.app/api/health` after this commit deploys; expect `{ "ok": true }` (T-012).
 
 ## Pass criteria
 
