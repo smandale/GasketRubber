@@ -9,7 +9,7 @@ Facts for Phase 3; no paid signup in this phase.
 - **AI4Bharat IndicWhisper / IndicConformer** (MIT): free software; needs a server with real compute. Not free to host without owner-approved infrastructure.
 - **Sarvam AI**: ₹100 free credit, then about ₹0.49/minute; needs an account → owner approval required (TC-08 / commercial controls).
 
-**Current policy (TC-08):** browser speech as fallback; Shruti on-device as the voice engine under test; no paid service approved.
+**Current policy (TC-08 / TC-18):** buyer page uses **browser speech only**. Shruti stays on the internal lab page `/lab/voice` until a Marathi accuracy test passes and the owner approves it. No progress or model download is shown to buyers. No paid service approved.
 
 ## Shruti sources and licence
 

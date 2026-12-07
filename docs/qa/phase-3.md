@@ -1,30 +1,23 @@
 # Phase 3 — yama result
 
-## Automated checks: PASS
+## Buyer page automated checks: PASS
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| detectLanguage section-1 cases | PASS | `detectLanguage.test.ts` |
-| Continuous listening / silence / 20s / restart | PASS | `engine.test.ts` |
-| Size sanity + search guard | PASS | `normalize.test.ts`, `ui-guards.test.ts` |
-| Shruti → browser fallback on load failure | PASS | `createEngine.test.ts` |
+| No model URL / progress / Shruti notice on buyer page | PASS | `buyer-voice.test.ts` |
+| Buyer voice = BrowserSpeechEngine only | PASS | `createEngine.test.ts` |
+| Typed search without models loaded | PASS | |
+| Lab models load only after button | PASS | `lab-voice.test.ts` |
+| `/lab` noindex + excluded from sitemap | PASS | |
+| detectLanguage + size sanity + continuous browser STT | PASS | prior suites |
 | `npm test` / `npm run build` | PASS | Local run |
 
-## Real-voice accuracy: UNVERIFIED
+## Shruti (lab): UNVERIFIED
 
-Manual sheets:
+Real-voice accuracy and first-load performance remain **UNVERIFIED** until `docs/qa/shruti-accuracy.md` is filled on `/lab/voice`.
 
-- Browser / general: `docs/qa/voice-manual-test.md`
-- Shruti Hindi/Marathi: `docs/qa/shruti-accuracy.md` (tables empty — owner fill-in)
+## TC-08 / TC-18
 
-## Shruti performance: UNVERIFIED
-
-Expected first-load model download ≈ **59.2 MB** (29.5 + 29.7). Time to first result and offline-after-cache are **not measured** until `docs/qa/shruti-accuracy.md` performance rows are filled.
-
-## Auto language detection
-
-Typed/spoken text uses `detectLanguage`; page labels use a separate display-language toggle. Unknown Devanagari without markers asks the buyer which language.
-
-## TC-08
-
-Browser speech as fallback; Shruti on-device as the voice engine under test; no paid service approved.
+- Buyer voice: browser speech only.
+- Shruti: internal `/lab/voice` until Marathi accuracy passes and owner approves.
+- No paid speech service approved.

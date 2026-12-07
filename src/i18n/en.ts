@@ -21,11 +21,8 @@ export const en = {
   mic_lang_mismatch_hint:
     "It looks like you are speaking Hindi or Marathi. You can confirm the language below.",
   privacy_notice:
-    "When browser speech is used, speech is processed by your browser vendor’s service. Do not say anything private.",
-  shruti_notice:
-    "Shruti on-device speech (under test): Hindi and Marathi models run in your browser. Audio never leaves this device. About 59 MB downloads once, then works offline.",
-  shruti_loading: "Loading on-device speech models… {loaded} / {total} MB",
-  shruti_fallback: "On-device speech unavailable here. Using browser speech instead.",
+    "Speech is processed by your browser's speech service. Do not say anything private.",
+  mic_type_hint: "Voice is not available in this browser. Type the size in the box above.",
   ask_input_language: "Which language was that? Choose हिंदी or मराठी (or English).",
   understood_sentence_as: "We understood your sentence as: {lang}",
   mixed_language_note: "Mixed wording detected; we used the marker language.",

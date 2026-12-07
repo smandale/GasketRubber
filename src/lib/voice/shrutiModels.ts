@@ -30,3 +30,24 @@ export const SHRUTI_TOTAL_BYTES = SHRUTI_MODELS.reduce((n, m) => n + m.bytes, 0)
 export const SHRUTI_WORKER_URL = "/shruti/shruti-worker.js";
 export const SHRUTI_CAPTURE_WORKLET_URL = "/shruti/capture-worklet.js";
 export const SHRUTI_CACHE_NAME = "gasket-shruti-v1";
+
+/** Clear cached .cact files so testers can re-run first-load behaviour. */
+export async function clearShrutiModelCache(): Promise<boolean> {
+  if (typeof caches === "undefined") return false;
+  try {
+    return await caches.delete(SHRUTI_CACHE_NAME);
+  } catch {
+    return false;
+  }
+}
+
+export async function shrutiCacheHasModels(): Promise<boolean> {
+  if (typeof caches === "undefined") return false;
+  try {
+    const cache = await caches.open(SHRUTI_CACHE_NAME);
+    const keys = await Promise.all(SHRUTI_MODELS.map((m) => cache.match(m.url)));
+    return keys.every(Boolean);
+  } catch {
+    return false;
+  }
+}

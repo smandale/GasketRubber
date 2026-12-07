@@ -39,6 +39,7 @@ Unknown GST rates, HSN codes, seal ratings, prices, and supplier terms are marke
 - TC-15 system of record for orders and stock: OPEN — when Shopify or WooCommerce runs the store, versus stock-ledger law C3. Options and trade-offs are listed in `docs/infra/OPEN-QUESTIONS.md`. Do not decide without the owner.
 - TC-16 production hosting plans: OPEN — Vercel free plan is for non-commercial use (check current terms). Supabase free projects can pause when inactive. Real orders need paid plans. hanuman writes the cost analysis only at go-live, and only when the owner asks.
 - TC-17 UI-first order: CONFIRMED — UI-first order approved by owner on 2026-12-07; sample data only until Phase 4.
+- TC-18 buyer voice vs Shruti lab: CONFIRMED — Buyer voice uses browser speech. Shruti stays on the internal lab page until a Marathi accuracy test passes and the owner approves it. Any on-device model must load in the background on Wi-Fi with no progress shown to buyers.
 
 ## 9. Business
 - Single business in India.

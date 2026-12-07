@@ -2,9 +2,22 @@
 
 Do **not** invent results. Leave cells blank until a human speaks the phrase on the named device.
 
-Privacy: Shruti on-device path keeps audio in the browser. If the UI fell back to browser speech, note that in Comments (browser vendor processes audio).
+**Lab only:** open `/lab/voice` (internal test page, noindex). Do not use the buyer homepage for Shruti.
 
-## Download / performance (fill after first load on each device)
+## Lab page steps
+
+1. Open `/lab/voice` on Chrome desktop or Chrome Android (https preview or local).
+2. Confirm the yellow **Internal test page** badge is visible.
+3. Press **Clear model cache** if you need a true first-load measurement.
+4. Press **Load Marathi and Hindi models**. Wait until status says models ready. Note download size and time.
+5. Optionally go offline and confirm the offline check still reports cache present.
+6. Press **Record and compare**, speak a phrase, or press Stop / wait 3 s of silence.
+7. Record transcript, detected language, ID/OD/width, and time taken below.
+8. Buyer page (`/`) must never show download progress; verify in a private window if needed.
+
+Privacy: Shruti on-device path keeps audio in the browser. The buyer page uses browser speech (vendor processes audio).
+
+## Download / performance (fill after first load on each device via `/lab/voice`)
 
 | Device | First-load download size (MB) | Time to first result (s) | Works offline after first load? (Y/N) | Notes |
 | --- | --- | --- | --- | --- |
@@ -43,6 +56,5 @@ Privacy: Shruti on-device path keeps audio in the browser. If the UI fell back t
 
 ## Status
 
-- Automated engine switch / detectLanguage tests: see `docs/qa/phase-3.md`
-- Real-voice accuracy: **UNVERIFIED** until this table is filled
-- Shruti performance (download size, time to first result, offline): **UNVERIFIED** until the performance table is filled
+- Buyer page automated checks: PASS (see `docs/qa/phase-3.md`)
+- Real-voice accuracy / Shruti performance: **UNVERIFIED** until this table is filled on `/lab/voice`

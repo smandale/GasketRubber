@@ -1,0 +1,40 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { matchText } from "./matcher";
+import { createVoiceEngine } from "./voice/createEngine";
+import { BrowserSpeechEngine } from "./voice/engine";
+import { SHRUTI_MODELS } from "./voice/shrutiModels";
+
+const pageSrc = readFileSync(resolve(__dirname, "../app/page.tsx"), "utf8");
+const enSrc = readFileSync(resolve(__dirname, "../i18n/en.ts"), "utf8");
+
+describe("buyer page voice UX", () => {
+  it("does not import Shruti or createVoiceEngine progress path", () => {
+    expect(pageSrc).not.toMatch(/shrutiEngine|PreferShruti|createVoiceEngine|shruti_loading|shruti_notice/i);
+    expect(pageSrc).toContain("BrowserSpeechEngine");
+    for (const model of SHRUTI_MODELS) {
+      expect(pageSrc).not.toContain(model.url);
+    }
+  });
+
+  it("has no progress / model download copy in English dictionary used by buyer", () => {
+    expect(enSrc).not.toContain("Loading on-device speech models");
+    expect(enSrc).not.toContain("Shruti on-device speech");
+    expect(enSrc).toContain("Speech is processed by your browser's speech service");
+  });
+
+  it("mic falls back to browser speech when Shruti is not loaded", async () => {
+    const engine = await createVoiceEngine();
+    expect(engine).toBeInstanceOf(BrowserSpeechEngine);
+  });
+
+  it("typed search works with models not loaded", () => {
+    const res = matchText("oil seal 35 by 55 by 7");
+    expect(res.type).toBe("results");
+    if (res.type === "results") {
+      expect(res.state).toBe("exact_dimensional_match");
+      expect(res.query).toMatchObject({ id_mm: 35, od_mm: 55, width_mm: 7 });
+    }
+  });
+});

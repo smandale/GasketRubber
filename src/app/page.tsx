@@ -9,8 +9,7 @@ import {
 } from "@/lib/detectLanguage";
 import { normalizeSpokenSizes } from "@/lib/normalize";
 import { labelForMissingField, parseQuery } from "@/lib/parseQuery";
-import { PreferShrutiEngine, createVoiceEngine } from "@/lib/voice/createEngine";
-import { speechLangForUi, type VoiceEngine } from "@/lib/voice/engine";
+import { BrowserSpeechEngine, speechLangForUi } from "@/lib/voice/engine";
 import styles from "./page.module.css";
 
 type MicState = "idle" | "listening" | "processing" | "error";
@@ -55,9 +54,8 @@ export default function Home() {
   const [response, setResponse] = useState<MatchResponse | null>(null);
   const [micState, setMicState] = useState<MicState>("idle");
   const [micMessage, setMicMessage] = useState<string | null>(null);
-  const [voiceProgress, setVoiceProgress] = useState<string | null>(null);
-  const [usingBrowserSpeech, setUsingBrowserSpeech] = useState(false);
-  const engineRef = useRef<VoiceEngine | null>(null);
+  const [micSupported, setMicSupported] = useState(true);
+  const engineRef = useRef<BrowserSpeechEngine | null>(null);
   const micStateRef = useRef<MicState>("idle");
   const displayLangRef = useRef<Lang>(displayLang);
   const liveTranscriptRef = useRef("");
@@ -71,35 +69,10 @@ export default function Home() {
   }, [displayLang]);
 
   useEffect(() => {
-    let cancelled = false;
-    void createVoiceEngine({
-      onProgress: (loaded, total) => {
-        if (cancelled) return;
-        const mb = (n: number) => (n / 1e6).toFixed(1);
-        setVoiceProgress(
-          t(displayLangRef.current, "shruti_loading", {
-            loaded: mb(loaded),
-            total: mb(total),
-          }),
-        );
-      },
-    }).then((engine) => {
-      if (cancelled) {
-        engine.abort();
-        return;
-      }
-      engineRef.current = engine;
-      const browser =
-        engine instanceof PreferShrutiEngine
-          ? engine.isUsingBrowserSpeech()
-          : engine.constructor.name === "BrowserSpeechEngine";
-      setUsingBrowserSpeech(browser);
-      if (browser) setMicMessage(t(displayLangRef.current, "shruti_fallback"));
-    });
-    return () => {
-      cancelled = true;
-      engineRef.current?.abort();
-    };
+    const engine = new BrowserSpeechEngine();
+    engineRef.current = engine;
+    setMicSupported(engine.isSupported());
+    return () => engine.abort();
   }, []);
 
   const examples = useMemo(
@@ -191,8 +164,7 @@ export default function Home() {
     const engine = engineRef.current;
     setMicMessage(null);
     if (!engine?.isSupported()) {
-      setMicState("error");
-      setMicMessage(t(displayLang, "mic_unsupported"));
+      setMicSupported(false);
       return;
     }
     if (micStateRef.current === "listening" || engine.isListening()) {
@@ -207,7 +179,6 @@ export default function Home() {
     setConversions([]);
     setAskLanguage(false);
     setMicState("listening");
-    // Display language does not gate understanding; browser fallback may still need a STT locale.
     engine.start(speechLangForUi("en"), {
       onInterim: (text) => {
         liveTranscriptRef.current = text;
@@ -220,15 +191,6 @@ export default function Home() {
         setDraft(text);
         setTranscript(text);
       },
-      onProgress: (loaded, total) => {
-        const mb = (n: number) => (n / 1e6).toFixed(1);
-        setVoiceProgress(
-          t(displayLangRef.current, "shruti_loading", {
-            loaded: mb(loaded),
-            total: mb(total),
-          }),
-        );
-      },
       onError: (code) => {
         const msg = mapMicError(code);
         if (code === "aborted" || code === "no_speech") {
@@ -240,10 +202,6 @@ export default function Home() {
       },
       onEnd: (hadText) => {
         setMicState("processing");
-        setVoiceProgress(null);
-        if (engineRef.current instanceof PreferShrutiEngine) {
-          setUsingBrowserSpeech(engineRef.current.isUsingBrowserSpeech());
-        }
         const text = liveTranscriptRef.current.trim();
         if (text) {
           applyParse(text);
@@ -298,14 +256,16 @@ export default function Home() {
           <button type="submit" className={styles.searchBtn}>
             {t(displayLang, "search")}
           </button>
-          <button
-            type="button"
-            className={styles.micEnabled}
-            onClick={onMic}
-            aria-pressed={micState === "listening"}
-          >
-            {micLabel}
-          </button>
+          {micSupported ? (
+            <button
+              type="button"
+              className={styles.micEnabled}
+              onClick={onMic}
+              aria-pressed={micState === "listening"}
+            >
+              {micLabel}
+            </button>
+          ) : null}
           {micState === "listening" && (
             <span className={styles.listeningLang}>
               {t(displayLang, "mic_listening_in", { lang: t(displayLang, "lang_en") })}
@@ -314,11 +274,8 @@ export default function Home() {
             </span>
           )}
         </div>
-        <p className={styles.privacy}>{t(displayLang, "shruti_notice")}</p>
-        {usingBrowserSpeech && (
-          <p className={styles.privacy}>{t(displayLang, "privacy_notice")}</p>
-        )}
-        {voiceProgress && <p className={styles.micMsg}>{voiceProgress}</p>}
+        {!micSupported && <p className={styles.privacy}>{t(displayLang, "mic_type_hint")}</p>}
+        <p className={styles.privacy}>{t(displayLang, "privacy_notice")}</p>
         {micMessage && <p className={styles.micMsg}>{micMessage}</p>}
       </form>
 
