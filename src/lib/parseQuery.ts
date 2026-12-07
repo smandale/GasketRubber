@@ -65,6 +65,25 @@ export function parseQuery(rawText: string): ExtractedQuery {
     return { id_mm, od_mm, width_mm, raw_text };
   }
 
+  // Fallback: take first 2–3 numbers in order (supports "oil seal 35 55 7")
+  const nums = text.match(/\d+(?:\.\d+)?/g) ?? [];
+  if (nums.length >= 3 && nums[0] && nums[1] && nums[2]) {
+    return {
+      id_mm: toNumber(nums[0]),
+      od_mm: toNumber(nums[1]),
+      width_mm: toNumber(nums[2]),
+      raw_text,
+    };
+  }
+  if (nums.length === 2 && nums[0] && nums[1]) {
+    return {
+      id_mm: toNumber(nums[0]),
+      od_mm: toNumber(nums[1]),
+      width_mm: null,
+      raw_text,
+    };
+  }
+
   return { id_mm, od_mm, width_mm, raw_text };
 }
 

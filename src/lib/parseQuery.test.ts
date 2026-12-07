@@ -45,4 +45,12 @@ describe("parseQuery", () => {
     const q = parseQuery("oil seal 35x55");
     expect(missingDimensions(q)).toEqual(["width_mm"]);
   });
+
+  it("parses space-separated triple without x", () => {
+    expect(parseQuery("oil seal 35 55 7")).toMatchObject({
+      id_mm: 35,
+      od_mm: 55,
+      width_mm: 7,
+    });
+  });
 });
