@@ -79,6 +79,9 @@ describe("buyer page voice UX", () => {
       pageSrc.indexOf("async function uploadAudioClip"),
     );
     expect(startBrowser).not.toContain("setVoiceLangPinned(true)");
+    // Do not restore a sticky hi/mr Speak-in from localStorage on load
+    expect(pageSrc).not.toMatch(/getItem\(VOICE_LANG_KEY\)/);
+    expect(pageSrc).toContain("removeItem(VOICE_LANG_KEY)");
   });
 
   it("Gemini audio path is consent-gated and falls back without provider error codes", () => {

@@ -135,13 +135,9 @@ export default function Home() {
     setAudioRecordOk(recordOk);
     setMicSupported(speechOk || recordOk);
     try {
-      // Last language that produced three valid sizes is the initial default only.
-      // Changing page labels always takes over (see setPageLabels).
-      const saved = localStorage.getItem(VOICE_LANG_KEY) as Lang | null;
-      if (saved === "en" || saved === "hi" || saved === "mr") {
-        setVoiceLang(saved);
-        voiceLangRef.current = saved;
-      }
+      // Speak-in always starts matched to page labels (default English).
+      // Do not restore a prior hi/mr voice choice — that left Marathi highlighted
+      // while Page labels stayed English. Explicit Speak-in still pins for the session.
       const consent = localStorage.getItem(VOICE_AUDIO_CONSENT_KEY);
       if (consent === "yes") setAudioConsent(true);
       else if (consent === "no") setAudioConsent(false);
@@ -228,13 +224,14 @@ export default function Home() {
   }
 
   function rememberVoiceLang(lang: Lang) {
-    // Persist for next visit's default; do not pin against page-label changes.
+    // Session-only: never pin against page labels, and never sticky-override the
+    // next visit's Speak-in default (that must follow Page labels).
     if (!voiceLangPinnedRef.current) {
       setVoiceLang(lang);
       voiceLangRef.current = lang;
     }
     try {
-      localStorage.setItem(VOICE_LANG_KEY, lang);
+      localStorage.removeItem(VOICE_LANG_KEY);
     } catch {
       // ignore
     }
