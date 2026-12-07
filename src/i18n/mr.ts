@@ -20,12 +20,19 @@ export const mr: Dictionary = {
   mic_no_speech: "आवाज ऐकू आला नाही. पुन्हा प्रयत्न करा किंवा लिहा.", // TODO_CONFIRM
   mic_audio_capture: "मायक्रोफोन सापडला नाही. कृपया आकार लिहा.", // TODO_CONFIRM
   mic_language_not_supported: "ही भाषा येथे समर्थित नाही. दुसरा ब्राउझर वापरा किंवा लिहा.", // TODO_CONFIRM
-  mic_missed_hint:
-    "समजले नाही. हिंदी किंवा मराठी बोलत असाल तर आधी हिंदी किंवा मराठी निवडा, मग पुन्हा प्रयत्न करा.", // TODO_CONFIRM
+  mic_missed_hint: "समजले नाही. पुन्हा प्रयत्न करा किंवा आकार लिहा.", // TODO_CONFIRM
   mic_lang_mismatch_hint:
-    "तुम्ही हिंदी किंवा मराठी बोलत आहात असे वाटते. चांगल्या परिणामांसाठी हिंदी किंवा मराठी निवडा.", // TODO_CONFIRM
+    "तुम्ही हिंदी किंवा मराठी बोलत आहात असे वाटते. खाली भाषा निश्चित करू शकता.", // TODO_CONFIRM
   privacy_notice:
-    "बोलणे तुमच्या ब्राउझर विक्रेत्याच्या सेवेद्वारे प्रक्रिया होते. खाजगी गोष्टी बोलू नका.", // TODO_CONFIRM
+    "ब्राउझर स्पीच वापरल्यास बोलणे विक्रेत्याच्या सेवेद्वारे प्रक्रिया होते. खाजगी गोष्टी बोलू नका.", // TODO_CONFIRM
+  shruti_notice:
+    "श्रुति ऑन-डिव्हाइस स्पीच (चाचणीत): हिंदी आणि मराठी मॉडेल तुमच्या ब्राउझरमध्ये चालतात. ऑडिओ या डिव्हाइसबाहेर जात नाही. सुमारे ५९ एमबी एकदा डाउनलोड, नंतर ऑफलाइन.", // TODO_CONFIRM
+  shruti_loading: "ऑन-डिव्हाइस स्पीच मॉडेल लोड होत आहेत… {loaded} / {total} एमबी", // TODO_CONFIRM
+  shruti_fallback: "ऑन-डिव्हाइस स्पीच येथे उपलब्ध नाही. ब्राउझर स्पीच वापरत आहोत.", // TODO_CONFIRM
+  ask_input_language: "ती कोणती भाषा होती? हिंदी, मराठी किंवा English निवडा.", // TODO_CONFIRM
+  understood_sentence_as: "आम्ही तुमचे वाक्य असे समजलो: {lang}", // TODO_CONFIRM
+  mixed_language_note: "मिश्र शब्द आढळले; आम्ही मार्कर भाषा घेतली.", // TODO_CONFIRM
+  display_lang_hint: "पृष्ठ लेबल्स", // TODO_CONFIRM
   transcript_label: "ट्रान्सक्रिप्ट (संपादनयोग्य)", // TODO_CONFIRM
   understood_prefix: "आम्ही समजलो:", // TODO_CONFIRM
   understood_suffix: "हे बरोबर आहे का?", // TODO_CONFIRM
@@ -42,6 +49,7 @@ export const mr: Dictionary = {
   lang_en: "English",
   lang_hi: "हिंदी",
   lang_mr: "मराठी",
+  lang_unknown: "अज्ञात", // TODO_CONFIRM
   example_en: "oil seal 35 x 55 x 7",
   example_hi: "ऑइल सील ३५ x ५५ x ७", // TODO_CONFIRM
   example_mr: "ऑइल सील ३५ x ५५ x ७", // TODO_CONFIRM

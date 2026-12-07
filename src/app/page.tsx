@@ -3,7 +3,11 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import type { MatchResponse, MissingField } from "@/contracts/result";
 import { type Lang, t, translateMessage } from "@/i18n";
-import { looksNonEnglishSpeech, normalizeSpokenSizes } from "@/lib/normalize";
+import {
+  type DetectedLanguage,
+  detectLanguage,
+} from "@/lib/detectLanguage";
+import { normalizeSpokenSizes } from "@/lib/normalize";
 import { labelForMissingField, parseQuery } from "@/lib/parseQuery";
 import { BrowserSpeechEngine, speechLangForUi } from "@/lib/voice/engine";
 import styles from "./page.module.css";
@@ -24,8 +28,15 @@ function isValidSizeField(value: string): boolean {
   return Number.isFinite(n) && n > 0 && n <= 1000;
 }
 
+function languageLabel(displayLang: Lang, code: DetectedLanguage): string {
+  if (code === "hi") return t(displayLang, "lang_hi");
+  if (code === "mr") return t(displayLang, "lang_mr");
+  if (code === "en") return t(displayLang, "lang_en");
+  return t(displayLang, "lang_unknown");
+}
+
 export default function Home() {
-  const [lang, setLang] = useState<Lang>("en");
+  const [displayLang, setDisplayLang] = useState<Lang>("en");
   const [draft, setDraft] = useState("");
   const [transcript, setTranscript] = useState("");
   const [idField, setIdField] = useState("");
@@ -35,15 +46,19 @@ export default function Home() {
     Array<{ original: string; mm: number; note: string }>
   >([]);
   const [unclear, setUnclear] = useState<string[]>([]);
+  const [detected, setDetected] = useState<DetectedLanguage>("unknown");
+  const [detectionMixed, setDetectionMixed] = useState(false);
+  const [askLanguage, setAskLanguage] = useState(false);
   const [readyToConfirm, setReadyToConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
   const [response, setResponse] = useState<MatchResponse | null>(null);
   const [micState, setMicState] = useState<MicState>("idle");
   const [micMessage, setMicMessage] = useState<string | null>(null);
-  const [langHint, setLangHint] = useState<string | null>(null);
+  const [voiceProgress, setVoiceProgress] = useState<string | null>(null);
+  const [usingBrowserSpeech, setUsingBrowserSpeech] = useState(true);
   const engineRef = useRef<BrowserSpeechEngine | null>(null);
   const micStateRef = useRef<MicState>("idle");
-  const langRef = useRef<Lang>(lang);
+  const displayLangRef = useRef<Lang>(displayLang);
   const liveTranscriptRef = useRef("");
 
   useEffect(() => {
@@ -51,31 +66,30 @@ export default function Home() {
   }, [micState]);
 
   useEffect(() => {
-    langRef.current = lang;
-    if (micStateRef.current === "listening") {
-      engineRef.current?.abort();
-      setMicState("idle");
-    }
-  }, [lang]);
+    displayLangRef.current = displayLang;
+  }, [displayLang]);
 
   useEffect(() => {
     engineRef.current = new BrowserSpeechEngine();
+    setUsingBrowserSpeech(true);
     return () => engineRef.current?.abort();
   }, []);
 
   const examples = useMemo(
     () => [
-      { label: "EN", value: t(lang, "example_en") },
-      { label: "HI", value: t(lang, "example_hi") },
-      { label: "MR", value: t(lang, "example_mr") },
+      { label: "EN", value: t(displayLang, "example_en") },
+      { label: "HI", value: t(displayLang, "example_hi") },
+      { label: "MR", value: t(displayLang, "example_mr") },
     ],
-    [lang],
+    [displayLang],
   );
 
   const sizesReady =
     isValidSizeField(idField) && isValidSizeField(odField) && isValidSizeField(widthField);
 
-  function extractFromText(raw: string) {
+  function applyParse(raw: string, forced?: DetectedLanguage) {
+    const detection = detectLanguage(raw);
+    const language = forced && forced !== "unknown" ? forced : detection.language;
     const normalized = normalizeSpokenSizes(raw);
     const query = parseQuery(normalized.text);
     setTranscript(raw);
@@ -84,18 +98,21 @@ export default function Home() {
     setWidthField(toField(query.width_mm));
     setConversions(normalized.conversions);
     setUnclear(normalized.unclear);
+    setDetected(language);
+    setDetectionMixed(detection.mixed);
+    setAskLanguage(language === "unknown");
     setReadyToConfirm(true);
     setResponse(null);
-    if (langRef.current === "en" && looksNonEnglishSpeech(raw)) {
-      setLangHint(t(langRef.current, "mic_lang_mismatch_hint"));
-    } else {
-      setLangHint(null);
-    }
   }
 
   function onPrepare(e?: FormEvent) {
     e?.preventDefault();
-    extractFromText(draft);
+    applyParse(draft);
+  }
+
+  function onChangeDetected(next: DetectedLanguage) {
+    if (next === "unknown") return;
+    applyParse(transcript || draft, next);
   }
 
   async function onSearchConfirmed(e?: FormEvent) {
@@ -108,35 +125,36 @@ export default function Home() {
       const res = await fetch("/api/match", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text }),
+        body: JSON.stringify({ text: transcript || text }),
       });
       const data = (await res.json()) as MatchResponse;
       setResponse(data);
+      if (data.detected_language) setDetected(data.detected_language);
     } finally {
       setLoading(false);
     }
   }
 
   function mapMicError(code: string) {
-    if (code === "unsupported") return t(langRef.current, "mic_unsupported");
-    if (code === "permission_denied") return t(langRef.current, "mic_permission");
-    if (code === "network") return t(langRef.current, "mic_network");
-    if (code === "no_speech") return t(langRef.current, "mic_no_speech");
-    if (code === "audio_capture") return t(langRef.current, "mic_audio_capture");
+    if (code === "unsupported") return t(displayLangRef.current, "mic_unsupported");
+    if (code === "permission_denied") return t(displayLangRef.current, "mic_permission");
+    if (code === "network") return t(displayLangRef.current, "mic_network");
+    if (code === "no_speech") return t(displayLangRef.current, "mic_no_speech");
+    if (code === "audio_capture") return t(displayLangRef.current, "mic_audio_capture");
     if (code === "language_not_supported") {
-      return t(langRef.current, "mic_language_not_supported");
+      return t(displayLangRef.current, "mic_language_not_supported");
     }
     if (code === "aborted") return null;
-    return t(langRef.current, "mic_error");
+    return t(displayLangRef.current, "mic_error");
   }
 
   function formatMissing(fields: MissingField[]): string {
     return fields
       .map((f) =>
         labelForMissingField(f, {
-          id: t(lang, "label_id"),
-          od: t(lang, "label_od"),
-          width: t(lang, "label_width"),
+          id: t(displayLang, "label_id"),
+          od: t(displayLang, "label_od"),
+          width: t(displayLang, "label_width"),
         }),
       )
       .join(", ");
@@ -145,10 +163,9 @@ export default function Home() {
   function onMic() {
     const engine = engineRef.current;
     setMicMessage(null);
-    setLangHint(null);
     if (!engine?.isSupported()) {
       setMicState("error");
-      setMicMessage(t(lang, "mic_unsupported"));
+      setMicMessage(t(displayLang, "mic_unsupported"));
       return;
     }
     if (micStateRef.current === "listening" || engine.isListening()) {
@@ -161,8 +178,10 @@ export default function Home() {
     liveTranscriptRef.current = "";
     setUnclear([]);
     setConversions([]);
+    setAskLanguage(false);
     setMicState("listening");
-    engine.start(speechLangForUi(langRef.current), {
+    // Display language does not gate understanding; browser fallback may still need a STT locale.
+    engine.start(speechLangForUi("en"), {
       onInterim: (text) => {
         liveTranscriptRef.current = text;
         setDraft(text);
@@ -177,7 +196,6 @@ export default function Home() {
       onError: (code) => {
         const msg = mapMicError(code);
         if (code === "aborted" || code === "no_speech") {
-          // continuous session may surface no-speech; stay listening until engine ends
           if (code === "aborted") setMicState("idle");
           return;
         }
@@ -186,46 +204,45 @@ export default function Home() {
       },
       onEnd: (hadText) => {
         setMicState("processing");
+        setVoiceProgress(null);
         const text = liveTranscriptRef.current.trim();
         if (text) {
-          extractFromText(text);
+          applyParse(text);
         } else if (!hadText) {
-          setMicMessage(t(langRef.current, "mic_missed_hint"));
+          setMicMessage(t(displayLangRef.current, "mic_missed_hint"));
         }
         setMicState("idle");
       },
     });
   }
 
-  const listeningLangLabel =
-    lang === "hi" ? t(lang, "lang_hi") : lang === "mr" ? t(lang, "lang_mr") : t(lang, "lang_en");
-
   const micLabel =
     micState === "listening"
-      ? t(lang, "mic_stop")
+      ? t(displayLang, "mic_stop")
       : micState === "processing"
-        ? t(lang, "mic_processing")
+        ? t(displayLang, "mic_processing")
         : micState === "error"
-          ? t(lang, "mic_error")
-          : t(lang, "mic_idle");
+          ? t(displayLang, "mic_error")
+          : t(displayLang, "mic_idle");
 
   const understoodEmpty = !idField && !odField && !widthField;
 
   return (
     <div className={styles.page}>
-      <div className={styles.banner}>{t(lang, "sample_banner")}</div>
+      <div className={styles.banner}>{t(displayLang, "sample_banner")}</div>
 
       <header className={styles.header}>
-        <p className={styles.brand}>{t(lang, "brand")}</p>
-        <div className={styles.langs} role="group" aria-label="Language">
+        <p className={styles.brand}>{t(displayLang, "brand")}</p>
+        <p className={styles.displayHint}>{t(displayLang, "display_lang_hint")}</p>
+        <div className={styles.langs} role="group" aria-label={t(displayLang, "display_lang_hint")}>
           {(["en", "hi", "mr"] as Lang[]).map((code) => (
             <button
               key={code}
               type="button"
-              className={lang === code ? styles.langActive : styles.lang}
-              onClick={() => setLang(code)}
+              className={displayLang === code ? styles.langActive : styles.lang}
+              onClick={() => setDisplayLang(code)}
             >
-              {t(lang, code === "en" ? "lang_en" : code === "hi" ? "lang_hi" : "lang_mr")}
+              {t(displayLang, code === "en" ? "lang_en" : code === "hi" ? "lang_hi" : "lang_mr")}
             </button>
           ))}
         </div>
@@ -235,12 +252,12 @@ export default function Home() {
         <input
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder={t(lang, "finder_placeholder")}
-          aria-label={t(lang, "finder_placeholder")}
+          placeholder={t(displayLang, "finder_placeholder")}
+          aria-label={t(displayLang, "finder_placeholder")}
         />
         <div className={styles.actions}>
           <button type="submit" className={styles.searchBtn}>
-            {t(lang, "search")}
+            {t(displayLang, "search")}
           </button>
           <button
             type="button"
@@ -252,19 +269,22 @@ export default function Home() {
           </button>
           {micState === "listening" && (
             <span className={styles.listeningLang}>
-              {t(lang, "mic_listening_in", { lang: listeningLangLabel })}
+              {t(displayLang, "mic_listening_in", { lang: t(displayLang, "lang_en") })}
               {" · "}
-              {t(lang, "mic_silence_hint")}
+              {t(displayLang, "mic_silence_hint")}
             </span>
           )}
         </div>
-        <p className={styles.privacy}>{t(lang, "privacy_notice")}</p>
+        <p className={styles.privacy}>{t(displayLang, "shruti_notice")}</p>
+        {usingBrowserSpeech && (
+          <p className={styles.privacy}>{t(displayLang, "privacy_notice")}</p>
+        )}
+        {voiceProgress && <p className={styles.micMsg}>{voiceProgress}</p>}
         {micMessage && <p className={styles.micMsg}>{micMessage}</p>}
-        {langHint && <p className={styles.micMsg}>{langHint}</p>}
       </form>
 
       <section className={styles.examples}>
-        <h2>{t(lang, "examples_heading")}</h2>
+        <h2>{t(displayLang, "examples_heading")}</h2>
         <ul>
           {examples.map((ex) => (
             <li key={ex.label}>
@@ -272,7 +292,7 @@ export default function Home() {
                 type="button"
                 onClick={() => {
                   setDraft(ex.value);
-                  extractFromText(ex.value);
+                  applyParse(ex.value);
                 }}
               >
                 {ex.label}: {ex.value}
@@ -285,27 +305,52 @@ export default function Home() {
       {readyToConfirm && (
         <section className={styles.confirm}>
           <label className={styles.block}>
-            {t(lang, "transcript_label")}
+            {t(displayLang, "transcript_label")}
             <textarea
               value={transcript}
               onChange={(e) => {
                 setTranscript(e.target.value);
-                extractFromText(e.target.value);
+                applyParse(e.target.value);
               }}
               rows={3}
             />
           </label>
+
+          <div className={styles.detectedLang}>
+            <p>
+              {t(displayLang, "understood_sentence_as", {
+                lang: languageLabel(displayLang, detected),
+              })}
+            </p>
+            {detectionMixed && detected !== "unknown" && (
+              <p className={styles.muted}>{t(displayLang, "mixed_language_note")}</p>
+            )}
+            {askLanguage && <p>{t(displayLang, "ask_input_language")}</p>}
+            <div className={styles.langs} role="group" aria-label="Detected language">
+              {(["en", "hi", "mr"] as DetectedLanguage[]).map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  className={detected === code ? styles.langActive : styles.lang}
+                  onClick={() => onChangeDetected(code)}
+                >
+                  {languageLabel(displayLang, code)}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className={styles.dimFields}>
             <label>
-              {t(lang, "field_id")}
+              {t(displayLang, "field_id")}
               <input value={idField} onChange={(e) => setIdField(e.target.value)} inputMode="decimal" />
             </label>
             <label>
-              {t(lang, "field_od")}
+              {t(displayLang, "field_od")}
               <input value={odField} onChange={(e) => setOdField(e.target.value)} inputMode="decimal" />
             </label>
             <label>
-              {t(lang, "field_width")}
+              {t(displayLang, "field_width")}
               <input
                 value={widthField}
                 onChange={(e) => setWidthField(e.target.value)}
@@ -314,20 +359,20 @@ export default function Home() {
             </label>
           </div>
           {understoodEmpty ? (
-            <p>{t(lang, "could_not_read_sizes")}</p>
+            <p>{t(displayLang, "could_not_read_sizes")}</p>
           ) : (
             <p>
-              {t(lang, "understood_prefix")} {t(lang, "label_id")} {idField || "—"},{" "}
-              {t(lang, "label_od")} {odField || "—"}, {t(lang, "label_width")}{" "}
-              {widthField || "—"} mm. {t(lang, "understood_suffix")}
+              {t(displayLang, "understood_prefix")} {t(displayLang, "label_id")} {idField || "—"},{" "}
+              {t(displayLang, "label_od")} {odField || "—"}, {t(displayLang, "label_width")}{" "}
+              {widthField || "—"} mm. {t(displayLang, "understood_suffix")}
             </p>
           )}
           {unclear.map((token) => (
-            <p key={token}>{t(lang, "unclear_ignored", { token })}</p>
+            <p key={token}>{t(displayLang, "unclear_ignored", { token })}</p>
           ))}
           {conversions.length > 0 && (
             <div>
-              <strong>{t(lang, "conversion_heading")}</strong>
+              <strong>{t(displayLang, "conversion_heading")}</strong>
               <ul>
                 {conversions.map((c) => (
                   <li key={c.note}>{c.note}</li>
@@ -341,21 +386,21 @@ export default function Home() {
             onClick={onSearchConfirmed}
             disabled={!sizesReady}
           >
-            {t(lang, "search_sizes")}
+            {t(displayLang, "search_sizes")}
           </button>
         </section>
       )}
 
-      {loading && <p className={styles.status}>{t(lang, "searching")}</p>}
+      {loading && <p className={styles.status}>{t(displayLang, "searching")}</p>}
 
       {response?.type === "ask" && (
         <section className={styles.ask}>
-          <h2>{t(lang, "ask_heading")}</h2>
+          <h2>{t(displayLang, "ask_heading")}</h2>
           <p>
-            {t(lang, "missing_prefix")}: {formatMissing(response.missing_fields)}
+            {t(displayLang, "missing_prefix")}: {formatMissing(response.missing_fields)}
           </p>
           {response.messages.map((m) => (
-            <p key={m.key}>{translateMessage(lang, m)}</p>
+            <p key={m.key}>{translateMessage(displayLang, m)}</p>
           ))}
         </section>
       )}
@@ -363,21 +408,21 @@ export default function Home() {
       {response?.type === "results" && (
         <section className={styles.results}>
           <h2>
-            {response.state === "exact_dimensional_match" && t(lang, "state_exact")}
-            {response.state === "verified_alternative" && t(lang, "state_verified")}
-            {response.state === "candidate_for_review" && t(lang, "state_candidate")}
-            {response.state === "no_confirmed_match" && t(lang, "state_none")}
+            {response.state === "exact_dimensional_match" && t(displayLang, "state_exact")}
+            {response.state === "verified_alternative" && t(displayLang, "state_verified")}
+            {response.state === "candidate_for_review" && t(displayLang, "state_candidate")}
+            {response.state === "no_confirmed_match" && t(displayLang, "state_none")}
           </h2>
           {response.messages.map((m) => (
-            <p key={m.key}>{translateMessage(lang, m)}</p>
+            <p key={m.key}>{translateMessage(displayLang, m)}</p>
           ))}
 
           {response.state === "no_confirmed_match" && (
             <div className={`${styles.card} ${styles.none}`}>
               <ul className={styles.actionsList}>
-                <li>{t(lang, "action_request_quote")}</li>
-                <li>{t(lang, "action_sourcing_request")}</li>
-                <li>{t(lang, "action_callback")}</li>
+                <li>{t(displayLang, "action_request_quote")}</li>
+                <li>{t(displayLang, "action_sourcing_request")}</li>
+                <li>{t(displayLang, "action_callback")}</li>
               </ul>
             </div>
           )}
@@ -392,24 +437,24 @@ export default function Home() {
               }`}
             >
               {item.label_key === "result.not_confirmed_fit" && (
-                <p className={styles.danger}>{t(lang, "not_confirmed_fit")}</p>
+                <p className={styles.danger}>{t(displayLang, "not_confirmed_fit")}</p>
               )}
               <h3>{item.title}</h3>
               <p className={styles.dims}>
-                {t(lang, "label_id")} {dim(item.id_mm, t(lang, "not_specified"))} ·{" "}
-                {t(lang, "label_od")} {dim(item.od_mm, t(lang, "not_specified"))} ·{" "}
-                {t(lang, "label_width")} {dim(item.width_mm, t(lang, "not_specified"))}
+                {t(displayLang, "label_id")} {dim(item.id_mm, t(displayLang, "not_specified"))} ·{" "}
+                {t(displayLang, "label_od")} {dim(item.od_mm, t(displayLang, "not_specified"))} ·{" "}
+                {t(displayLang, "label_width")} {dim(item.width_mm, t(displayLang, "not_specified"))}
               </p>
               {item.differences.length > 0 && (
                 <div>
-                  <strong>{t(lang, "differences")}</strong>
+                  <strong>{t(displayLang, "differences")}</strong>
                   <ul>
                     {item.differences.map((d) => (
                       <li key={d.field}>
                         {labelForMissingField(d.field, {
-                          id: t(lang, "label_id"),
-                          od: t(lang, "label_od"),
-                          width: t(lang, "label_width"),
+                          id: t(displayLang, "label_id"),
+                          od: t(displayLang, "label_od"),
+                          width: t(displayLang, "label_width"),
                         })}{" "}
                         {d.product_mm} mm vs your {d.query_mm} mm
                       </li>
@@ -418,7 +463,7 @@ export default function Home() {
                 </div>
               )}
               <p>
-                <strong>{t(lang, "evidence")}:</strong> {item.evidence.source_document}
+                <strong>{t(displayLang, "evidence")}:</strong> {item.evidence.source_document}
                 {item.evidence.cross_reference_id
                   ? ` · ${item.evidence.cross_reference_id}`
                   : ""}
@@ -427,16 +472,16 @@ export default function Home() {
               {item.missing_fields.length > 0 && (
                 <p>
                   {item.missing_fields
-                    .map((f) => `${f}: ${t(lang, "not_specified")}`)
+                    .map((f) => `${f}: ${t(displayLang, "not_specified")}`)
                     .join(" · ")}
                 </p>
               )}
               {response.state === "exact_dimensional_match" && (
                 <div className={styles.checklist}>
-                  <strong>{t(lang, "checklist_heading")}</strong>
+                  <strong>{t(displayLang, "checklist_heading")}</strong>
                   <ul>
                     {item.verification_checklist.map((key) => (
-                      <li key={key}>{t(lang, key as keyof typeof import("@/i18n/en").en)}</li>
+                      <li key={key}>{t(displayLang, key as keyof typeof import("@/i18n/en").en)}</li>
                     ))}
                   </ul>
                 </div>
@@ -444,11 +489,11 @@ export default function Home() {
               <ul className={styles.actionsList}>
                 {item.allowed_actions.map((a) => (
                   <li key={a}>
-                    {a === "technical_review" && t(lang, "action_technical_review")}
-                    {a === "request_quote" && t(lang, "action_request_quote")}
-                    {a === "sourcing_request" && t(lang, "action_sourcing_request")}
-                    {a === "callback" && t(lang, "action_callback")}
-                    {a === "verify_checklist" && t(lang, "action_verify_checklist")}
+                    {a === "technical_review" && t(displayLang, "action_technical_review")}
+                    {a === "request_quote" && t(displayLang, "action_request_quote")}
+                    {a === "sourcing_request" && t(displayLang, "action_sourcing_request")}
+                    {a === "callback" && t(displayLang, "action_callback")}
+                    {a === "verify_checklist" && t(displayLang, "action_verify_checklist")}
                   </li>
                 ))}
               </ul>

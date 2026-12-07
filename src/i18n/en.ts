@@ -17,12 +17,19 @@ export const en = {
   mic_no_speech: "No speech heard. Please try again or type the size.",
   mic_audio_capture: "No microphone found. Please type the size.",
   mic_language_not_supported: "This speech language is not supported here. Try another browser or type the size.",
-  mic_missed_hint:
-    "Didn't catch that. If you are speaking Hindi or Marathi, select हिंदी or मराठी first, then try again.",
+  mic_missed_hint: "Didn't catch that. Please try again or type the size.",
   mic_lang_mismatch_hint:
-    "It looks like you are speaking Hindi or Marathi. Select हिंदी or मराठी for better results.",
+    "It looks like you are speaking Hindi or Marathi. You can confirm the language below.",
   privacy_notice:
-    "Speech is processed by your browser vendor’s service. Do not say anything private.",
+    "When browser speech is used, speech is processed by your browser vendor’s service. Do not say anything private.",
+  shruti_notice:
+    "Shruti on-device speech (under test): Hindi and Marathi models run in your browser. Audio never leaves this device. About 59 MB downloads once, then works offline.",
+  shruti_loading: "Loading on-device speech models… {loaded} / {total} MB",
+  shruti_fallback: "On-device speech unavailable here. Using browser speech instead.",
+  ask_input_language: "Which language was that? Choose हिंदी or मराठी (or English).",
+  understood_sentence_as: "We understood your sentence as: {lang}",
+  mixed_language_note: "Mixed wording detected; we used the marker language.",
+  display_lang_hint: "Page labels",
   transcript_label: "Transcript (editable)",
   understood_prefix: "We understood:",
   understood_suffix: "Is this correct?",
@@ -39,6 +46,7 @@ export const en = {
   lang_en: "English",
   lang_hi: "हिंदी",
   lang_mr: "मराठी",
+  lang_unknown: "Unknown",
   example_en: "oil seal 35 x 55 x 7",
   example_hi: "ऑइल सील ३५ x ५५ x ७",
   example_mr: "ऑइल सील ३५ x ५५ x ७",

@@ -39,6 +39,22 @@
   line-height: 1.35;
 }
 
+.displayHint {
+  margin: 0 0 0.35rem;
+  font-size: 0.8rem;
+  color: var(--color-muted);
+}
+
+.detectedLang {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.muted {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
 .langs {
   display: flex;
   flex-wrap: wrap;

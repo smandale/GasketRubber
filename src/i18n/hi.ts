@@ -20,12 +20,19 @@ export const hi: Dictionary = {
   mic_no_speech: "आवाज़ नहीं सुनी गई। फिर कोशिश करें या लिखें।", // TODO_CONFIRM
   mic_audio_capture: "माइक्रोफ़ोन नहीं मिला। कृपया आकार लिखें।", // TODO_CONFIRM
   mic_language_not_supported: "यह भाषा यहाँ समर्थित नहीं है। दूसरा ब्राउज़र आज़माएँ या लिखें।", // TODO_CONFIRM
-  mic_missed_hint:
-    "समझ नहीं आया। अगर आप हिंदी या मराठी बोल रहे हैं, पहले हिंदी या मराठी चुनें, फिर कोशिश करें।", // TODO_CONFIRM
+  mic_missed_hint: "समझ नहीं आया। फिर कोशिश करें या आकार लिखें।", // TODO_CONFIRM
   mic_lang_mismatch_hint:
-    "लगता है आप हिंदी या मराठी बोल रहे हैं। बेहतर परिणाम के लिए हिंदी या मराठी चुनें।", // TODO_CONFIRM
+    "लगता है आप हिंदी या मराठी बोल रहे हैं। नीचे भाषा की पुष्टि कर सकते हैं।", // TODO_CONFIRM
   privacy_notice:
-    "बोलचाल आपके ब्राउज़र विक्रेता की सेवा द्वारा प्रोसेस होती है। निजी बातें न कहें।", // TODO_CONFIRM
+    "जब ब्राउज़र स्पीच उपयोग होती है, बोलचाल विक्रेता की सेवा द्वारा प्रोसेस होती है। निजी बातें न कहें।", // TODO_CONFIRM
+  shruti_notice:
+    "श्रुति ऑन-डिवाइस स्पीच (परीक्षण में): हिंदी और मराठी मॉडल आपके ब्राउज़र में चलते हैं। ऑडियो इस डिवाइस से बाहर नहीं जाता। लगभग ५९ एमबी एक बार डाउनलोड, फिर ऑफ़लाइन।", // TODO_CONFIRM
+  shruti_loading: "ऑन-डिवाइस स्पीच मॉडल लोड हो रहे हैं… {loaded} / {total} एमबी", // TODO_CONFIRM
+  shruti_fallback: "ऑन-डिवाइस स्पीच यहाँ उपलब्ध नहीं। ब्राउज़र स्पीच उपयोग हो रही है।", // TODO_CONFIRM
+  ask_input_language: "यह कौन सी भाषा थी? हिंदी, मराठी या English चुनें।", // TODO_CONFIRM
+  understood_sentence_as: "हमने आपका वाक्य इस रूप में समझा: {lang}", // TODO_CONFIRM
+  mixed_language_note: "मिश्रित शब्द मिले; हमने मार्कर भाषा ली।", // TODO_CONFIRM
+  display_lang_hint: "पेज लेबल", // TODO_CONFIRM
   transcript_label: "ट्रांसक्रिप्ट (संपादन योग्य)", // TODO_CONFIRM
   understood_prefix: "हमने समझा:", // TODO_CONFIRM
   understood_suffix: "क्या यह सही है?", // TODO_CONFIRM
@@ -42,6 +49,7 @@ export const hi: Dictionary = {
   lang_en: "English",
   lang_hi: "हिंदी",
   lang_mr: "मराठी",
+  lang_unknown: "अज्ञात", // TODO_CONFIRM
   example_en: "oil seal 35 x 55 x 7",
   example_hi: "ऑइल सील ३५ x ५५ x ७", // TODO_CONFIRM
   example_mr: "ऑइल सील ३५ x ५५ x ७", // TODO_CONFIRM
