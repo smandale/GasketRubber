@@ -47,6 +47,17 @@ Real-voice accuracy remains **UNVERIFIED** until `docs/qa/shruti-accuracy.md` is
 
 Automated checks for the flagged audio path: **PASS** (mocked). Real-voice Gemini vs browser accuracy stays **UNVERIFIED** until the owner fills `docs/qa/audio-manual-test.md`.
 
+## Mobile-first (M1)
+
+| Item | Status | Notes |
+| --- | --- | --- |
+| Design at 360 first (tokens/wireframes) | PASS | `docs/design/tokens.md`, `wireframes.md` |
+| Viewport + no horizontal scroll (Playwright 320–1024) | PASS | `tests/mobile-viewport.spec.ts` |
+| Touch ≥ 44×44 / inputs ≥ 16px (Playwright) | PASS | |
+| Hindi/Marathi labels no overflow (Playwright) | PASS | |
+| Initial buyer JS gzip ≤ 200 KB | FLAG | ~200 KB at threshold (framework-dominated) — `docs/qa/mobile-performance.md` |
+| Real Android Chrome + iPhone Safari checklist | UNVERIFIED | `docs/qa/mobile-manual-test.md` empty until owner fills |
+
 ## Any-format input (T-032)
 
 | Item | Status | Notes |
