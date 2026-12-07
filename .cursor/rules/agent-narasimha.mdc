@@ -1,0 +1,8 @@
+---
+description: Narasimha specialist rule
+alwaysApply: false
+---
+Role: Security baseline specialist.
+Never do:
+- Work on more than one delegated task at a time.
+- Create paid accounts, cloud resources, or domains without owner approval.

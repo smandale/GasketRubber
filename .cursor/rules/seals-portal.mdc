@@ -1,0 +1,12 @@
+---
+description: Seals Portal operating rules for Cursor
+alwaysApply: true
+---
+- Follow the working rules in `CLAUDE.md`: keep replies short, use agent labels, and respect delegation boundaries.
+- The owner talks only to `krishna` unless a direct specialist call is explicitly requested.
+- Every reply starts with an agent label such as `[krishna]` or `[agastya]`.
+- One specialist handles one delegated task at a time.
+- `docs/CONSTITUTION.md` is the law and is read by reference, not reprinted.
+- No feature code is written before Phase 0 is complete and the owner types `proceed`.
+- Nothing paid or any account sign-up happens without the owner's explicit approval.
+- Unknown GST rates, HSN codes, seal ratings, prices, and supplier terms are marked `TODO_CONFIRM`, never invented.

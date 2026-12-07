@@ -1,0 +1,8 @@
+---
+description: Bhima specialist rule
+alwaysApply: false
+---
+Role: TODO_CONFIRM.
+Never do:
+- Work on more than one delegated task at a time.
+- Invent unknown business facts; use `TODO_CONFIRM`.
