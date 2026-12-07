@@ -6,6 +6,7 @@ import type {
   MatchResult,
   ResultState,
 } from "@/contracts/result";
+import { detectLanguage } from "@/lib/detectLanguage";
 import { normalizeSpokenSizes } from "@/lib/normalize";
 import { missingDimensions, parseQuery } from "@/lib/parseQuery";
 import sample from "@/data/sample-oil-seals.json";
@@ -126,6 +127,7 @@ function toResult(
  * Returns product ids only from the sample catalogue.
  */
 export function matchText(rawText: string): MatchResponse {
+  const lang = detectLanguage(rawText);
   const normalized = normalizeSpokenSizes(rawText);
   const query = parseQuery(normalized.text);
   // Preserve buyer raw text; dimensions come from normalized parse
@@ -137,6 +139,8 @@ export function matchText(rawText: string): MatchResponse {
       missing_fields: missing,
       messages: [{ key: "ask.missing_dimension", params: { fields: missing.join(",") } }],
       query,
+      detected_language: lang.language,
+      language_reason: lang.reason,
     };
   }
 
@@ -151,6 +155,8 @@ export function matchText(rawText: string): MatchResponse {
       messages: [{ key: "result.exact_match" }],
       query,
       rule_fired: "S2.exact_dimensional_match",
+      detected_language: lang.language,
+      language_reason: lang.reason,
     };
   }
 
@@ -166,6 +172,8 @@ export function matchText(rawText: string): MatchResponse {
       messages: [{ key: "result.verified_alternative" }],
       query,
       rule_fired: "S2.verified_alternative",
+      detected_language: lang.language,
+      language_reason: lang.reason,
     };
   }
 
@@ -185,6 +193,8 @@ export function matchText(rawText: string): MatchResponse {
       messages: [{ key: "result.candidate_for_review" }],
       query,
       rule_fired: "S2.candidate_for_review",
+      detected_language: lang.language,
+      language_reason: lang.reason,
     };
   }
 
@@ -196,6 +206,8 @@ export function matchText(rawText: string): MatchResponse {
     messages: [{ key: "result.no_confirmed_match" }],
     query,
     rule_fired: "S2.no_confirmed_match",
+    detected_language: lang.language,
+    language_reason: lang.reason,
   };
 }
 

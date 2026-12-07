@@ -49,11 +49,15 @@ export type MatchResult = {
   label_key?: string;
 };
 
+export type DetectedLanguageField = "en" | "hi" | "mr" | "unknown";
+
 export type AskResponse = {
   type: "ask";
   missing_fields: MissingField[];
   messages: MessageKey[];
   query: ExtractedQuery;
+  detected_language?: DetectedLanguageField;
+  language_reason?: string;
 };
 
 export type ResultsResponse = {
@@ -63,6 +67,8 @@ export type ResultsResponse = {
   messages: MessageKey[];
   query: ExtractedQuery;
   rule_fired: string;
+  detected_language?: DetectedLanguageField;
+  language_reason?: string;
 };
 
 export type MatchResponse = AskResponse | ResultsResponse;
