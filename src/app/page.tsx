@@ -113,10 +113,6 @@ export default function Home() {
 
   useEffect(() => {
     displayLangRef.current = displayLang;
-    if (!voiceLangPinnedRef.current) {
-      setVoiceLang(displayLang);
-      voiceLangRef.current = displayLang;
-    }
   }, [displayLang]);
 
   useEffect(() => {
@@ -132,12 +128,12 @@ export default function Home() {
     engineRef.current = engine;
     setMicSupported(engine.isSupported() || isAudioRecordingSupported());
     try {
+      // Last language that produced three valid sizes is the initial default only.
+      // Changing page labels always takes over (see setPageLabels).
       const saved = localStorage.getItem(VOICE_LANG_KEY) as Lang | null;
       if (saved === "en" || saved === "hi" || saved === "mr") {
         setVoiceLang(saved);
         voiceLangRef.current = saved;
-        setVoiceLangPinned(true);
-        voiceLangPinnedRef.current = true;
       }
       const consent = localStorage.getItem(VOICE_AUDIO_CONSENT_KEY);
       if (consent === "yes") setAudioConsent(true);
@@ -187,15 +183,26 @@ export default function Home() {
   }
 
   function rememberVoiceLang(lang: Lang) {
-    setVoiceLang(lang);
-    voiceLangRef.current = lang;
-    setVoiceLangPinned(true);
-    voiceLangPinnedRef.current = true;
+    // Persist for next visit's default; do not pin against page-label changes.
+    if (!voiceLangPinnedRef.current) {
+      setVoiceLang(lang);
+      voiceLangRef.current = lang;
+    }
     try {
       localStorage.setItem(VOICE_LANG_KEY, lang);
     } catch {
       // ignore
     }
+  }
+
+  /** Page labels drive recognition language unless Speak-in / Speak again overrode it. */
+  function setPageLabels(lang: Lang) {
+    setDisplayLang(lang);
+    displayLangRef.current = lang;
+    setVoiceLang(lang);
+    voiceLangRef.current = lang;
+    setVoiceLangPinned(false);
+    voiceLangPinnedRef.current = false;
   }
 
   function chooseSpeakIn(lang: Lang) {
@@ -422,8 +429,6 @@ export default function Home() {
     }
     setVoiceLang(lang);
     voiceLangRef.current = lang;
-    setVoiceLangPinned(true);
-    voiceLangPinnedRef.current = true;
     setReadyToConfirm(true);
     setTranscript("");
     setDraft("");
@@ -568,7 +573,9 @@ export default function Home() {
   }
 
   function startMic(lang: Lang) {
-    // Speak again always uses browser speech with the chosen language
+    // Speak again: explicit recognition language override for this attempt
+    setVoiceLangPinned(true);
+    voiceLangPinnedRef.current = true;
     startBrowserMic(lang);
   }
 
@@ -653,7 +660,7 @@ export default function Home() {
               key={code}
               type="button"
               className={displayLang === code ? styles.langActive : styles.lang}
-              onClick={() => setDisplayLang(code)}
+              onClick={() => setPageLabels(code)}
             >
               {t(displayLang, code === "en" ? "lang_en" : code === "hi" ? "lang_hi" : "lang_mr")}
             </button>

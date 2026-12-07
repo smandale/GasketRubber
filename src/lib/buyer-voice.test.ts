@@ -65,6 +65,19 @@ describe("buyer page voice UX", () => {
     expect(pageSrc).toContain("voiceLangPinned");
   });
 
+  it("page labels set recognition language; Speak-in is the only pin against that", () => {
+    expect(pageSrc).toContain("function setPageLabels");
+    expect(pageSrc).toContain("onClick={() => setPageLabels(code)}");
+    // Changing page labels clears the Speak-in pin and syncs mic language
+    expect(pageSrc).toMatch(/setVoiceLangPinned\(false\)/);
+    // Starting the mic must not permanently pin English against later page-label changes
+    const startBrowser = pageSrc.slice(
+      pageSrc.indexOf("function startBrowserMic"),
+      pageSrc.indexOf("async function uploadAudioClip"),
+    );
+    expect(startBrowser).not.toContain("setVoiceLangPinned(true)");
+  });
+
   it("Gemini audio path is consent-gated and falls back without provider error codes", () => {
     expect(enSrc).toContain("Your voice clip is sent to Google's service for transcription during this test");
     expect(enSrc).toContain("INTERNAL TEST: voice clips are sent to Google (free tier)");
