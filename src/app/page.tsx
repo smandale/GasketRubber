@@ -718,6 +718,7 @@ export default function Home() {
         </div>
       )}
 
+      <div className={styles.shell}>
       <header className={styles.header}>
         <p className={styles.brand}>{t(displayLang, "brand")}</p>
         <p className={styles.displayHint}>{t(displayLang, "display_lang_hint")}</p>
@@ -1158,6 +1159,7 @@ export default function Home() {
           ))}
         </section>
       )}
+      </div>
     </div>
   );
 }

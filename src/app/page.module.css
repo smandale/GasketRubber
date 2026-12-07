@@ -18,6 +18,7 @@
   --font-body: var(--font-body-loaded), var(--font-deva-loaded), "Noto Sans Devanagari", sans-serif;
   --touch-min: 44px;
   --touch-gap: 8px;
+  --content-max: 40rem;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-top: env(safe-area-inset-top, 0px);
   min-height: 100dvh;
@@ -25,12 +26,22 @@
   overflow-x: hidden;
   padding-bottom: calc(5.5rem + var(--safe-bottom));
   background:
-    radial-gradient(circle at 12% 0%, var(--color-brand-soft), transparent 42%),
+    radial-gradient(circle at 50% 0%, var(--color-brand-soft), transparent 48%),
     var(--color-bg);
   color: var(--color-ink);
   font-family: var(--font-body);
   font-size: 1rem;
   line-height: 1.5;
+}
+
+/* Full-bleed banners; main column always centered (fixes left-stuck desktop preview). */
+.shell {
+  width: 100%;
+  max-width: var(--content-max);
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1rem;
+  padding-right: 1rem;
 }
 
 .banner {
@@ -90,7 +101,7 @@
 }
 
 .header {
-  padding: 1rem 1rem 0.5rem;
+  padding: 1rem 0 0.5rem;
 }
 
 .brand {
@@ -151,7 +162,7 @@
 .finder {
   display: grid;
   gap: 0.75rem;
-  padding: 0.75rem 1rem 1rem;
+  padding: 0.75rem 0 1rem;
 }
 
 .finderRow {
@@ -206,8 +217,8 @@
 .micError {
   border-radius: 12px;
   min-height: 48px;
-  min-width: 48px;
-  padding: 0.65rem 1rem;
+  min-width: 3.25rem;
+  padding: 0.65rem 0.9rem;
   cursor: pointer;
   font: inherit;
   font-size: 1rem;
@@ -216,6 +227,7 @@
   background: var(--color-brand-soft);
   color: var(--color-ink);
   flex-shrink: 0;
+  align-self: stretch;
 }
 
 .micListening {
@@ -256,6 +268,11 @@
   align-items: center;
   gap: var(--touch-gap);
   margin: 0.35rem 0 0;
+  width: 100%;
+}
+
+.speakInRow .langs {
+  flex: 1 1 12rem;
 }
 
 .speakInLabel {
@@ -307,11 +324,9 @@
 }
 
 .confirm {
-  padding: 0 1rem 1.25rem;
+  padding: 0 0 1.25rem;
   display: grid;
   gap: 0.75rem;
-  max-width: 720px;
-  margin: 0 auto;
   width: 100%;
 }
 
@@ -403,7 +418,7 @@
 }
 
 .examples {
-  padding: 0 1rem 1rem;
+  padding: 0 0 1rem;
 }
 
 .examples h2 {
@@ -438,7 +453,7 @@
 .status,
 .ask,
 .results {
-  padding: 0 1rem 1.25rem;
+  padding: 0 0 1.25rem;
 }
 
 .card {
@@ -523,40 +538,26 @@
     padding-bottom: 2rem;
   }
 
-  .header,
-  .finder,
-  .examples,
-  .ask,
-  .results,
-  .status,
-  .confirm {
-    max-width: 720px;
-    margin-left: auto;
-    margin-right: auto;
-  }
-
   .dimFields {
     grid-template-columns: repeat(3, 1fr);
   }
 
-  .searchBtn {
-    width: auto;
-    min-width: 12rem;
+  /* Keep primary actions full width inside the centered column. */
+  .searchBtn,
+  .actions .searchBtn,
+  .stickySearch .searchBtn {
+    width: 100%;
   }
 
   .stickySearch {
     position: static;
-    padding: 0;
+    padding: 0.5rem 0 0;
+    margin: 0.5rem 0 0;
     background: none;
   }
 
   .stickySearch .searchBtn {
-    width: 100%;
     box-shadow: none;
-  }
-
-  .actions .searchBtn {
-    width: auto;
   }
 }
 
