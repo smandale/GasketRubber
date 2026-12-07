@@ -35,3 +35,5 @@ Real-voice accuracy remains **UNVERIFIED** until `docs/qa/shruti-accuracy.md` is
 | Inch conversion shown | PASS | |
 | Unknown words never become sizes | PASS | |
 | Page-label language ≠ input language | PASS | |
+| Filler Marathi/Hindi sentences: find size run first | PASS | `ani`/`आणि` only sep between numbers; ignored words grey |
+| `ignored-words.json` | PASS | TODO_CONFIRM native review |

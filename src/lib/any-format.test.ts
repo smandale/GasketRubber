@@ -86,10 +86,11 @@ describe("any-format size input", () => {
     expect(n.extras.material).toContain("NBR");
   });
 
-  it('"xyzzy 35 by 55 by 7" → unknown listed; sizes ok', () => {
+  it('"xyzzy 35 by 55 by 7" → outside word ignored (grey); sizes ok', () => {
     const n = normalizeSpokenSizes("xyzzy 35 by 55 by 7");
     expect(n.slots).toEqual({ id_mm: 35, od_mm: 55, width_mm: 7 });
-    expect(n.unknowns).toContain("xyzzy");
+    expect(n.ignored).toContain("xyzzy");
+    expect(n.unknowns).not.toContain("xyzzy");
   });
 
   it('language for "Oil seal by panchawan" uses Marathi markers', () => {

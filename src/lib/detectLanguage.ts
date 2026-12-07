@@ -38,8 +38,44 @@ const HI_DEV = [
   "है",
 ];
 
-const MR_LATIN = ["mala", "hava", "havi", "pahije", "panchawan", "panchavan", "panchawann", "pastis", "pastees"];
-const HI_LATIN = ["mujhe", "chahiye", "chahie", "paintis", "paintees", "pachpan", "pacchapan"];
+const MR_LATIN = [
+  "mala",
+  "hawe",
+  "hava",
+  "havi",
+  "hawa",
+  "ahet",
+  "ahe",
+  "aahe",
+  "aahet",
+  "ani",
+  "tyanchi",
+  "tyachi",
+  "tyanchya",
+  "pahije",
+  "pahiye",
+  "panchawan",
+  "panchavan",
+  "panchawann",
+  "pastis",
+  "pastees",
+];
+const HI_LATIN = [
+  "mujhe",
+  "chahiye",
+  "chahie",
+  "hai",
+  "hain",
+  "aur",
+  "ka",
+  "ki",
+  "ke",
+  "ko",
+  "paintis",
+  "paintees",
+  "pachpan",
+  "pacchapan",
+];
 const EN_PHRASES = ["i need", "i want", "please"];
 
 const HAS_DEVANAGARI = /[\u0900-\u097F]/;
@@ -180,23 +216,12 @@ export function detectLanguage(raw: string): LanguageDetection {
     };
   }
   if (mrScore > 0 && hiScore > 0 && mrScore === hiScore) {
-    // Prefer tokenizer language when tied
-    if (parsed.tokenLanguage === "mr" || parsed.tokenLanguage === "hi") {
-      return {
-        language: parsed.tokenLanguage,
-        confidence: "medium",
-        reason: "tied_prefer_tokenizer",
-        mixed: true,
-        hiScore,
-        mrScore,
-        enScore,
-      };
-    }
+    // Tied markers → mixed wording; keep page language (unknown detected)
     return {
       language: "unknown",
       confidence: "none",
       reason: "markers_tied",
-      mixed,
+      mixed: true,
       hiScore,
       mrScore,
       enScore,

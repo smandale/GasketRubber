@@ -84,5 +84,14 @@ Privacy: speech goes to the browser vendor. Do not say private information.
 | T8 | sade sat | 7.5 ask which |
 | T9 | 2 inch by 3 inch by 0.5 inch | 50.8 / 76.2 / 12.7 + conversion |
 | T10 | 5000 by 55 by 7 | ID —; OD 55; width 7 |
+| T11 | mala oil seal hawe ahet ani tyanchi size ahe 35 by 55 by 7 | 35/55/7 confirm; ignored grey; lang MR |
+| T12 | मला ऑइल सील हवे आहेत आणि त्यांची साईज आहे 35 बाय 55 बाय 7 | 35/55/7; lang MR |
+| T13 | mujhe oil seal chahiye aur size hai 35 by 55 by 7 | 35/55/7; lang HI |
+| T14 | mala 35 by 55 by 7 chi oil seal pahije | 35/55/7 |
+| T15 | oil seal hawe ahe, ID 35, OD 55 ani width 7 | labeled; no order-confirm |
+| T16 | 35 ani 55 ani 7 | 35/55/7 |
+| T17 | 35 by 55 by 7 ani 40 by 60 by 8 | two runs; ask which |
+| T18 | mala oil seal hawe ahet ani 35 by 55 | 35/55; width —; ani ignored |
+| T19 | oil seal 35 by sevn | ID 35; OD unknown; sevn red not-understood |
 
 Notes for testers: after speaking, edit transcript/fields if needed, then press **Search these sizes** (enabled only when ID, OD, and width are all valid). Mark Correct only if final confirmed sizes match the intended mm values. Page-label language does not limit what you can speak; use **Speak again in** if recognition language was wrong. Hindi/Marathi number spellings: see `docs/research/number-words.md` (**TODO_CONFIRM**).

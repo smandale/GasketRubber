@@ -55,4 +55,11 @@ describe("buyer page voice UX", () => {
     expect(pageSrc).toContain("sizes_card_heading");
     expect(pageSrc).toContain("example_partial_roman");
   });
+
+  it("UI shows ignored words in grey and Marathi/Hindi sentence examples", () => {
+    expect(enSrc).toContain("Ignored words: {words}");
+    expect(enSrc).toContain("mala oil seal hawe ahet ani size ahe 35 by 55 by 7");
+    expect(pageSrc).toContain("ignoredLine");
+    expect(pageSrc).toContain("example_mr_sentence");
+  });
 });

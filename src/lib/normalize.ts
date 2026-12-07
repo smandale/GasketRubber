@@ -1,4 +1,5 @@
 import dictionary from "@/data/number-words.json";
+import ignoredWordsData from "@/data/ignored-words.json";
 
 export type SizeSlots = {
   id_mm: number | null;
@@ -20,6 +21,12 @@ export type UnassignedNumber = {
   raw: string;
 };
 
+export type SizeRun = {
+  slots: SizeSlots;
+  cells: Array<{ value: number | null; raw: string; insideUnknown?: string }>;
+  text: string;
+};
+
 export type ParseExtras = {
   product: string[];
   material: string[];
@@ -33,13 +40,17 @@ export type NormalizeResult = {
   slots: SizeSlots;
   slotMeta: { id: SlotMeta; od: SlotMeta; width: SlotMeta };
   conversions: Array<{ original: string; mm: number; note: string }>;
-  /** Unknown / not-understood words (never mapped to a number). */
+  /** Unknown words inside a size run (never mapped to a number). */
   unknowns: string[];
-  /** Alias used by older UI/tests — out-of-range + unknowns. */
+  /** Out-of-range + unknowns inside the size run (red UI). */
   unclear: string[];
+  /** Filler words outside the size run (grey UI only). */
+  ignored: string[];
   unassigned: UnassignedNumber[];
+  sizeRuns: SizeRun[];
   needsConfirm: boolean;
   askWhich: boolean;
+  multipleRuns: boolean;
   extras: ParseExtras;
   tokenLanguage: TokenLanguage;
   mixedWording: boolean;
@@ -126,13 +137,49 @@ function isFiller(tok: string): boolean {
   return dictionary.fillers.some((f) => f.toLowerCase() === tok.toLowerCase() || f === tok);
 }
 
-function isHardSep(tok: string): boolean {
+const IGNORED_SET = new Set(
+  (ignoredWordsData.words as string[]).map((w) => w.toLowerCase()),
+);
+const IGNORED_DEV = new Set(
+  (ignoredWordsData.words as string[]).filter((w) => /[\u0900-\u097F]/.test(w)),
+);
+const COND_SEPS = new Set(
+  ((dictionary as { conditional_separators?: string[] }).conditional_separators ?? [
+    "and",
+    "और",
+    "आणि",
+    "ani",
+    "aur",
+  ]).map((s) => s.toLowerCase()),
+);
+
+function isIgnoredWord(tok: string): boolean {
+  if (IGNORED_DEV.has(tok)) return true;
+  if (IGNORED_SET.has(tok.toLowerCase())) return true;
+  return dictionary.fillers.some((f) => f.toLowerCase() === tok.toLowerCase() || f === tok);
+}
+
+function isAlwaysSep(tok: string): boolean {
   const key = tok.toLowerCase();
   return dictionary.separators.some((s) => s.toLowerCase() === key || s === tok);
 }
 
+function isCondSep(tok: string): boolean {
+  return COND_SEPS.has(tok.toLowerCase()) || COND_SEPS.has(tok);
+}
+
+/** Always-separators, or soft seps when the soft pattern applies. */
+function isHardSep(tok: string): boolean {
+  return isAlwaysSep(tok);
+}
+
 function isSoftSep(tok: string): boolean {
   return dictionary.soft_separators.includes(tok);
+}
+
+/** Size separator: always-sep, or conditional only when between numberish neighbors. */
+function isSizeSepToken(tok: string): boolean {
+  return isAlwaysSep(tok) || isCondSep(tok) || isSoftSep(tok);
 }
 
 type LabelKind = "id" | "od" | "width";
@@ -497,33 +544,148 @@ function pickTokenLanguage(scores: { en: number; hi: number; mr: number }): {
   return { language: top[0] === "unknown" ? "unknown" : top[0], mixed };
 }
 
-function splitSepGroups(tokens: string[], soft: boolean): string[][] | null {
-  const hasHard = tokens.some(isHardSep);
-  if (!hasHard && !soft) return null;
-  const groups: string[][] = [[]];
-  for (const t of tokens) {
-    if (isSoftSep(t) && !soft) continue;
-    if (isHardSep(t) || (soft && isSoftSep(t))) {
-      groups.push([]);
+type RunCell = {
+  value: number | null;
+  raw: string;
+  outOfRange: boolean;
+  insideUnknown?: string;
+  conversion?: { original: string; mm: number; note: string };
+  langs: TokenLanguage[];
+};
+
+function prevNumberish(tokens: string[], idx: number): boolean {
+  for (let p = idx - 1; p >= 0; p -= 1) {
+    const t = tokens[p]!;
+    if (isIgnoredWord(t) || isProduct(t) || isMaterial(t) || isProfile(t) || isFiller(t)) continue;
+    if (isMmUnit(t) || isInchUnit(t)) continue;
+    if (isSizeSepToken(t)) continue;
+    if (matchLabelAt(tokens, p)) return true;
+    const n = readNumberAt(tokens, p);
+    return Boolean(n && (n.found.value !== null || n.found.outOfRange || n.found.raw === "?"));
+  }
+  return false;
+}
+
+function nextNumberish(tokens: string[], idx: number): boolean {
+  for (let p = idx + 1; p < tokens.length; p += 1) {
+    const t = tokens[p]!;
+    if (isIgnoredWord(t) || isProduct(t) || isMaterial(t) || isProfile(t) || isFiller(t)) continue;
+    if (isMmUnit(t) || isInchUnit(t)) continue;
+    if (isSizeSepToken(t)) continue;
+    if (matchLabelAt(tokens, p)) return true;
+    const n = readNumberAt(tokens, p);
+    return Boolean(n && (n.found.value !== null || n.found.outOfRange || n.found.raw === "?"));
+  }
+  return false;
+}
+
+/** Conditional seps only between numbers/labels; always-seps always count. Soft only if soft mode. */
+function isActiveSizeSep(tokens: string[], idx: number, soft: boolean): boolean {
+  const tok = tokens[idx]!;
+  if (isAlwaysSep(tok)) return true;
+  if (soft && isSoftSep(tok)) return true;
+  if (isCondSep(tok)) return prevNumberish(tokens, idx) && nextNumberish(tokens, idx);
+  if (isSoftSep(tok)) return false;
+  return false;
+}
+
+function readRunCell(tokens: string[], i: number): { cell: RunCell; len: number } | null {
+  const num = readNumberAt(tokens, i);
+  if (num) {
+    return {
+      cell: {
+        value: num.found.value,
+        raw: num.found.raw,
+        outOfRange: num.found.outOfRange,
+        conversion: num.found.conversion,
+        langs: num.found.langs,
+      },
+      len: num.len,
+    };
+  }
+  const tok = tokens[i];
+  if (!tok) return null;
+  if (
+    isIgnoredWord(tok) ||
+    isProduct(tok) ||
+    isMaterial(tok) ||
+    isProfile(tok) ||
+    isFiller(tok) ||
+    isSizeSepToken(tok) ||
+    matchLabelAt(tokens, i)
+  ) {
+    return null;
+  }
+  // Unknown word as a slot cell (inside a run)
+  return {
+    cell: {
+      value: null,
+      raw: tok,
+      outOfRange: false,
+      insideUnknown: tok,
+      langs: [],
+    },
+    len: 1,
+  };
+}
+
+/**
+ * Find size runs: number (sep number){1,2} with only active separators between cells.
+ * Words outside the run do not break the search.
+ */
+function findSizeRuns(
+  tokens: string[],
+  soft: boolean,
+): { runs: Array<{ cells: RunCell[]; start: number; end: number }>; covered: Set<number> } {
+  const runs: Array<{ cells: RunCell[]; start: number; end: number }> = [];
+  const covered = new Set<number>();
+  let i = 0;
+  while (i < tokens.length) {
+    if (covered.has(i)) {
+      i += 1;
       continue;
     }
-    groups[groups.length - 1]!.push(t);
+    const first = readNumberAt(tokens, i);
+    if (!first || (first.found.value === null && !first.found.outOfRange && first.found.raw !== "?")) {
+      i += 1;
+      continue;
+    }
+    const cells: RunCell[] = [
+      {
+        value: first.found.value,
+        raw: first.found.raw,
+        outOfRange: first.found.outOfRange,
+        conversion: first.found.conversion,
+        langs: first.found.langs,
+      },
+    ];
+    let j = i + first.len;
+    while (cells.length < 3 && j < tokens.length) {
+      if (!isActiveSizeSep(tokens, j, soft)) break;
+      j += 1;
+      // collapse repeated seps
+      while (j < tokens.length && isActiveSizeSep(tokens, j, soft)) j += 1;
+      const next = readRunCell(tokens, j);
+      if (!next) break;
+      cells.push(next.cell);
+      j += next.len;
+    }
+    // A run needs at least two cells linked by a sep (N sep N) or three.
+    // Prefer runs that used a separator (cells.length >= 2).
+    if (cells.length >= 2) {
+      runs.push({ cells, start: i, end: j });
+      for (let k = i; k < j; k += 1) covered.add(k);
+      i = j;
+      continue;
+    }
+    i += 1;
   }
-  while (groups.length && groups[0]!.length === 0) groups.shift();
-  while (groups.length && groups[groups.length - 1]!.length === 0) groups.pop();
-  return groups.length > 0 ? groups : null;
+  return { runs, covered };
 }
-
-function stripNoise(group: string[]): string[] {
-  // Keep units — readNumberAt consumes "3 inch" as one value with conversion.
-  return group.filter(
-    (t) => !isFiller(t) && !isProduct(t) && !isMaterial(t) && !isProfile(t),
-  );
-}
-
 
 /**
  * Tokenize and parse size phrases into ID / OD / Width without guessing.
+ * Finds the size run first; filler words outside the run are ignored (grey), not errors.
  */
 export function normalizeSpokenSizes(raw: string): NormalizeResult {
   const tokens = tokenize(raw);
@@ -532,27 +694,33 @@ export function normalizeSpokenSizes(raw: string): NormalizeResult {
   const conversions: NormalizeResult["conversions"] = [];
   const unknowns: string[] = [];
   const unclear: string[] = [];
+  const ignored: string[] = [];
   const extras: ParseExtras = { product: [], material: [], profile: [] };
   const langScores = { en: 0, hi: 0, mr: 0 };
 
   type Labeled = { kind: LabelKind; value: number; raw: string; labelRaw: string };
   const labeled: Labeled[] = [];
-  const streamNumbers: Array<{
-    value: number | null;
-    raw: string;
-    outOfRange: boolean;
-  }> = [];
 
+  // Pass 1: labels + extras + language markers
   let i = 0;
   let pendingLabel: { kind: LabelKind; raw: string } | null = null;
-
   while (i < tokens.length) {
     const tok = tokens[i]!;
+    if (isCondSep(tok) && !isActiveSizeSep(tokens, i, soft)) {
+      // conjunction used as filler — ignore
+      i += 1;
+      continue;
+    }
     if (isSoftSep(tok) && !soft) {
       i += 1;
       continue;
     }
-    if (isHardSep(tok) || (soft && isSoftSep(tok))) {
+    if (isAlwaysSep(tok) || (soft && isSoftSep(tok))) {
+      pendingLabel = null;
+      i += 1;
+      continue;
+    }
+    if (isCondSep(tok) && isActiveSizeSep(tokens, i, soft)) {
       pendingLabel = null;
       i += 1;
       continue;
@@ -563,7 +731,7 @@ export function normalizeSpokenSizes(raw: string): NormalizeResult {
       i += label.len;
       continue;
     }
-    if (isFiller(tok) || isProduct(tok) || isMaterial(tok) || isProfile(tok)) {
+    if (isProduct(tok) || isMaterial(tok) || isProfile(tok)) {
       if (isProduct(tok) && !extras.product.includes(tok)) extras.product.push(tok);
       if (isMaterial(tok) && !extras.material.includes(tok.toUpperCase())) {
         extras.material.push(tok.toUpperCase());
@@ -571,6 +739,10 @@ export function normalizeSpokenSizes(raw: string): NormalizeResult {
       if (isProfile(tok) && !extras.profile.includes(tok.toUpperCase())) {
         extras.profile.push(tok.toUpperCase());
       }
+      i += 1;
+      continue;
+    }
+    if (isIgnoredWord(tok) || isFiller(tok)) {
       i += 1;
       continue;
     }
@@ -583,26 +755,16 @@ export function normalizeSpokenSizes(raw: string): NormalizeResult {
       for (const lang of num.found.langs) {
         if (lang === "en" || lang === "hi" || lang === "mr") langScores[lang] += 1;
       }
-      if (num.found.conversion) conversions.push(num.found.conversion);
-      if (num.found.outOfRange) {
-        unclear.push(num.found.raw.split(/\s+/)[0] ?? num.found.raw);
-      }
-      // Label before number takes precedence; trailing label only when none pending ("35 ID")
       const afterLab = pendingLabel ? null : matchLabelAt(tokens, i + num.len);
       const kind = pendingLabel?.kind ?? afterLab?.kind ?? null;
       const labelRaw = pendingLabel?.raw ?? afterLab?.raw;
       if (kind && num.found.value !== null) {
+        if (num.found.conversion) conversions.push(num.found.conversion);
         labeled.push({
           kind,
           value: num.found.value,
           raw: num.found.raw,
           labelRaw: labelRaw ?? kind.toUpperCase(),
-        });
-      } else {
-        streamNumbers.push({
-          value: num.found.value,
-          raw: num.found.raw,
-          outOfRange: num.found.outOfRange,
         });
       }
       let advance = num.len;
@@ -611,8 +773,6 @@ export function normalizeSpokenSizes(raw: string): NormalizeResult {
       i += advance;
       continue;
     }
-    unknowns.push(tok);
-    unclear.push(tok);
     pendingLabel = null;
     i += 1;
   }
@@ -634,166 +794,235 @@ export function normalizeSpokenSizes(raw: string): NormalizeResult {
 
   let needsConfirm = false;
   let askWhich = false;
+  let multipleRuns = false;
   const unassigned: UnassignedNumber[] = [];
+  const sizeRuns: SizeRun[] = [];
   const anyLabel = labeled.length > 0;
-  const sepGroups = !anyLabel ? splitSepGroups(tokens, soft) : null;
 
-  if (anyLabel) {
-    const leftover = streamNumbers.filter((n) => n.value !== null) as Array<{
-      value: number;
-      raw: string;
-    }>;
-    if (leftover.length > 0) {
-      askWhich = true;
-      for (const n of leftover) unassigned.push({ value: n.value, raw: n.raw });
+  const { runs, covered } = anyLabel
+    ? { runs: [], covered: new Set<number>() }
+    : findSizeRuns(tokens, soft);
+
+  if (!anyLabel && runs.length > 1) {
+    multipleRuns = true;
+    askWhich = true;
+    for (const run of runs) {
+      const vals = [0, 1, 2].map((idx) => run.cells[idx]?.value ?? null);
+      const slots: SizeSlots = {
+        id_mm: vals[0] ?? null,
+        od_mm: vals[1] ?? null,
+        width_mm: vals[2] ?? null,
+      };
+      sizeRuns.push({
+        slots,
+        cells: run.cells.map((c) => ({
+          value: c.value,
+          raw: c.raw,
+          insideUnknown: c.insideUnknown,
+        })),
+        text: textFromSlots(slots),
+      });
+      for (const c of run.cells) {
+        if (c.value !== null) unassigned.push({ value: c.value, raw: c.raw });
+        if (c.insideUnknown) {
+          unknowns.push(c.insideUnknown);
+          unclear.push(c.insideUnknown);
+        }
+        if (c.outOfRange) unclear.push(c.raw.split(/\s+/)[0] ?? c.raw);
+        if (c.conversion) conversions.push(c.conversion);
+        for (const lang of c.langs) {
+          if (lang === "en" || lang === "hi" || lang === "mr") langScores[lang] += 1;
+        }
+      }
     }
-  } else if (sepGroups && sepGroups.length >= 3) {
-    // Two+ separators → three ordered slots (empty / unclear stay in position)
+  } else if (!anyLabel && runs.length === 1) {
+    const run = runs[0]!;
     const keys: Array<"id" | "od" | "width"> = ["id", "od", "width"];
     needsConfirm = true;
-    unknowns.length = 0;
-    for (let g = 0; g < Math.min(3, sepGroups.length); g += 1) {
-      const cleaned = stripNoise(sepGroups[g]!);
-      if (cleaned.length === 0) {
-        slotMeta[keys[g]!] = {
+    for (let c = 0; c < 3; c += 1) {
+      const cell = run.cells[c];
+      if (!cell) {
+        slotMeta[keys[c]!] = {
           value: null,
           source: "order",
           sourceLabel: sourceLabelFor("order"),
         };
         continue;
       }
-      const n = readNumberAt(cleaned, 0);
-      if (n && n.found.conversion && !conversions.some((c) => c.note === n.found.conversion!.note)) {
-        conversions.push(n.found.conversion);
-      }
-      for (const lang of n?.found.langs ?? []) {
+      if (cell.conversion) conversions.push(cell.conversion);
+      for (const lang of cell.langs) {
         if (lang === "en" || lang === "hi" || lang === "mr") langScores[lang] += 1;
       }
-      if (n && n.found.value !== null && n.len === cleaned.length) {
-        slotMeta[keys[g]!] = {
-          value: n.found.value,
-          source: "order",
-          sourceLabel: sourceLabelFor("order"),
-        };
-      } else if (n && n.found.outOfRange) {
-        slotMeta[keys[g]!] = {
-          value: null,
-          source: "order",
-          sourceLabel: sourceLabelFor("order"),
-        };
-        unclear.push(n.found.raw.split(/\s+/)[0] ?? n.found.raw);
-      } else if (n && (cleaned[0] === "?" || n.found.raw === "?") && n.len === cleaned.length) {
-        slotMeta[keys[g]!] = {
-          value: null,
-          source: "order",
-          sourceLabel: sourceLabelFor("order"),
-        };
-      } else if (n && n.found.value !== null) {
-        // Number plus unknown tokens in the same slot group (e.g. "xyzzy 35")
-        slotMeta[keys[g]!] = {
-          value: n.found.value,
-          source: "order",
-          sourceLabel: sourceLabelFor("order"),
-        };
-        for (const w of cleaned.slice(n.len)) {
-          unknowns.push(w);
-          unclear.push(w);
-        }
-        // Unknowns before the number
-        for (let p = 0; p < cleaned.length; ) {
-          const at = readNumberAt(cleaned, p);
-          if (at && at.found.value !== null) break;
-          if (cleaned[p] && cleaned[p] !== "?" ) {
-            unknowns.push(cleaned[p]!);
-            unclear.push(cleaned[p]!);
-          }
-          p += 1;
-        }
-      } else {
-        // Try to find a number anywhere in the group; list other words as unknown
-        let foundVal: number | null = null;
-        let foundConv = false;
-        for (let p = 0; p < cleaned.length; ) {
-          const at = readNumberAt(cleaned, p);
-          if (at && at.found.value !== null && foundVal === null) {
-            foundVal = at.found.value;
-            if (at.found.conversion && !conversions.some((c) => c.note === at.found.conversion!.note)) {
-              conversions.push(at.found.conversion);
-              foundConv = true;
-            }
-            void foundConv;
-            p += at.len;
-            continue;
-          }
-          if (at && at.found.outOfRange) {
-            unclear.push(at.found.raw.split(/\s+/)[0] ?? at.found.raw);
-            p += at.len;
-            continue;
-          }
-          if (cleaned[p] && cleaned[p] !== "?") {
-            unknowns.push(cleaned[p]!);
-            unclear.push(cleaned[p]!);
-          }
-          p += 1;
-        }
-        slotMeta[keys[g]!] = {
-          value: foundVal,
-          source: "order",
-          sourceLabel: sourceLabelFor("order"),
-        };
+      if (cell.insideUnknown) {
+        unknowns.push(cell.insideUnknown);
+        unclear.push(cell.insideUnknown);
       }
+      if (cell.outOfRange) unclear.push(cell.raw.split(/\s+/)[0] ?? cell.raw);
+      slotMeta[keys[c]!] = {
+        value: cell.value,
+        source: "order",
+        sourceLabel: sourceLabelFor("order"),
+      };
     }
-    if (sepGroups.length > 3) {
-      askWhich = true;
-      for (const g of sepGroups.slice(3)) {
-        const cleaned = stripNoise(g);
-        const n = readNumberAt(cleaned, 0);
-        if (n && n.found.value !== null) unassigned.push({ value: n.found.value, raw: n.found.raw });
+    sizeRuns.push({
+      slots: {
+        id_mm: slotMeta.id.value,
+        od_mm: slotMeta.od.value,
+        width_mm: slotMeta.width.value,
+      },
+      cells: run.cells.map((c) => ({
+        value: c.value,
+        raw: c.raw,
+        insideUnknown: c.insideUnknown,
+      })),
+      text: textFromSlots({
+        id_mm: slotMeta.id.value,
+        od_mm: slotMeta.od.value,
+        width_mm: slotMeta.width.value,
+      }),
+    });
+  } else if (!anyLabel && soft) {
+    // Soft separator pattern (बाहेर/बाहर ×2): three positional slots, unclear stay put
+    const groups: string[][] = [[]];
+    for (const t of tokens) {
+      if (isSoftSep(t)) {
+        groups.push([]);
+        continue;
       }
+      if (isIgnoredWord(t) || isProduct(t) || isFiller(t)) continue;
+      groups[groups.length - 1]!.push(t);
     }
-  } else if (sepGroups && sepGroups.length === 2) {
-    // One separator only → at most two values; never auto-fill three slots
-    askWhich = true;
-    unknowns.length = 0;
-    for (const g of sepGroups) {
-      const cleaned = stripNoise(g);
-      if (cleaned.length === 0) continue;
-      const n = readNumberAt(cleaned, 0);
-      if (n && n.found.value !== null && n.len === cleaned.length) {
-        unassigned.push({ value: n.found.value, raw: n.found.raw });
-      } else if (n && n.found.outOfRange) {
-        unclear.push(n.found.raw.split(/\s+/)[0] ?? n.found.raw);
-      } else {
-        for (const w of cleaned) {
-          unknowns.push(w);
-          unclear.push(w);
-        }
-      }
-    }
-  } else {
-    const nums = streamNumbers;
-    const valid = nums.filter((n) => n.value !== null) as Array<{ value: number; raw: string }>;
-    if (nums.length >= 3) {
-      const keys: Array<"id" | "od" | "width"> = ["id", "od", "width"];
+    while (groups.length && groups[0]!.length === 0) groups.shift();
+    while (groups.length && groups[groups.length - 1]!.length === 0) groups.pop();
+    if (groups.length >= 3) {
       needsConfirm = true;
+      const keys: Array<"id" | "od" | "width"> = ["id", "od", "width"];
+      for (let g = 0; g < 3; g += 1) {
+        const gTokens = groups[g]!;
+        const n = readNumberAt(gTokens, 0);
+        if (n && n.found.value !== null && n.len === gTokens.length) {
+          if (n.found.conversion) conversions.push(n.found.conversion);
+          for (const lang of n.found.langs) {
+            if (lang === "en" || lang === "hi" || lang === "mr") langScores[lang] += 1;
+          }
+          slotMeta[keys[g]!] = {
+            value: n.found.value,
+            source: "order",
+            sourceLabel: sourceLabelFor("order"),
+          };
+        } else if (n && n.found.outOfRange) {
+          unclear.push(n.found.raw.split(/\s+/)[0] ?? n.found.raw);
+          slotMeta[keys[g]!] = {
+            value: null,
+            source: "order",
+            sourceLabel: sourceLabelFor("order"),
+          };
+        } else {
+          for (const w of gTokens) {
+            unknowns.push(w);
+            unclear.push(w);
+          }
+          slotMeta[keys[g]!] = {
+            value: null,
+            source: "order",
+            sourceLabel: sourceLabelFor("order"),
+          };
+        }
+      }
+    }
+  } else if (!anyLabel) {
+    // No separator run: bare numbers (e.g. "35 55 7") or single number word (panchawan)
+    const bare: RunCell[] = [];
+    for (let p = 0; p < tokens.length; ) {
+      if (covered.has(p)) {
+        p += 1;
+        continue;
+      }
+      const tok = tokens[p]!;
+      if (
+        isIgnoredWord(tok) ||
+        isProduct(tok) ||
+        isMaterial(tok) ||
+        isProfile(tok) ||
+        isFiller(tok) ||
+        isSizeSepToken(tok) ||
+        matchLabelAt(tokens, p)
+      ) {
+        p += 1;
+        continue;
+      }
+      const num = readNumberAt(tokens, p);
+      if (num) {
+        bare.push({
+          value: num.found.value,
+          raw: num.found.raw,
+          outOfRange: num.found.outOfRange,
+          conversion: num.found.conversion,
+          langs: num.found.langs,
+        });
+        for (const lang of num.found.langs) {
+          if (lang === "en" || lang === "hi" || lang === "mr") langScores[lang] += 1;
+        }
+        p += num.len;
+        continue;
+      }
+      p += 1;
+    }
+    const validBare = bare.filter((b) => b.value !== null);
+    if (bare.length >= 3) {
+      needsConfirm = true;
+      const keys: Array<"id" | "od" | "width"> = ["id", "od", "width"];
       for (let k = 0; k < 3; k += 1) {
-        const cell = nums[k];
+        const cell = bare[k]!;
+        if (cell.conversion) conversions.push(cell.conversion);
+        if (cell.outOfRange) unclear.push(cell.raw.split(/\s+/)[0] ?? cell.raw);
         slotMeta[keys[k]!] = {
-          value: cell?.value ?? null,
+          value: cell.value,
           source: "order",
           sourceLabel: sourceLabelFor("order"),
         };
       }
-      if (nums.length > 3) {
-        askWhich = true;
-        for (const extra of nums.slice(3)) {
-          if (extra.value !== null) unassigned.push({ value: extra.value, raw: extra.raw });
-        }
-      }
-    } else if (valid.length === 1 || valid.length === 2) {
+    } else if (validBare.length === 1 || validBare.length === 2) {
       askWhich = true;
-      for (const n of valid) unassigned.push({ value: n.value, raw: n.raw });
+      for (const b of validBare) {
+        if (b.conversion) conversions.push(b.conversion);
+        unassigned.push({ value: b.value!, raw: b.raw });
+      }
+    } else {
+      for (const b of bare) {
+        if (b.outOfRange) unclear.push(b.raw.split(/\s+/)[0] ?? b.raw);
+        if (b.conversion) conversions.push(b.conversion);
+      }
     }
+  }
+
+  // Collect ignored words outside covered size-run tokens
+  for (let p = 0; p < tokens.length; p += 1) {
+    if (covered.has(p)) continue;
+    const tok = tokens[p]!;
+    if (isProduct(tok) || isMaterial(tok) || isProfile(tok)) continue;
+    if (isAlwaysSep(tok) || isSoftSep(tok)) continue;
+    if (isCondSep(tok)) {
+      // ignored when not acting as size sep
+      if (!isActiveSizeSep(tokens, p, soft)) ignored.push(tok);
+      continue;
+    }
+    if (matchLabelAt(tokens, p)) continue;
+    if (readNumberAt(tokens, p)) continue;
+    if (isIgnoredWord(tok) || isFiller(tok)) {
+      ignored.push(tok);
+      continue;
+    }
+    if (isMmUnit(tok) || isInchUnit(tok)) continue;
+    // True unknown outside a run — still ignore (do not red-error)
+    if (!anyLabel) ignored.push(tok);
+  }
+
+  // When labels present, leftover unlabelled numbers from a run shouldn't apply;
+  // also gather ignored fillers.
+  if (anyLabel) {
+    // already set slotMeta from labels; needsConfirm false
+    needsConfirm = false;
   }
 
   const uniq = (xs: string[]) => [...new Set(xs)];
@@ -808,7 +1037,8 @@ export function normalizeSpokenSizes(raw: string): NormalizeResult {
     slots.id_mm === null &&
     slots.od_mm === null &&
     slots.width_mm === null &&
-    unassigned.length === 0
+    unassigned.length === 0 &&
+    !multipleRuns
   ) {
     slotMeta.id = { value: null, source: "none", sourceLabel: sourceLabelFor("none") };
     slotMeta.od = { value: null, source: "none", sourceLabel: sourceLabelFor("none") };
@@ -823,14 +1053,18 @@ export function normalizeSpokenSizes(raw: string): NormalizeResult {
     slots.od_mm !== null ||
     slots.width_mm !== null ||
     unassigned.length > 0 ||
-    unclear.length > 0;
+    unclear.length > 0 ||
+    multipleRuns;
 
   let text = hasAny ? textFromSlots(slots) : "";
-  if (unassigned.length > 0) {
+  if (unassigned.length > 0 && !multipleRuns) {
     const vals = unassigned.map((u) => String(u.value)).join(", ");
     if (!text.includes(vals.split(", ")[0]!)) {
       text = text ? `${text} [${vals}]` : vals;
     }
+  }
+  if (multipleRuns) {
+    text = sizeRuns.map((r) => r.text).join(" | ");
   }
 
   return {
@@ -841,10 +1075,13 @@ export function normalizeSpokenSizes(raw: string): NormalizeResult {
       (note) => conversions.find((c) => c.note === note)!,
     ),
     unknowns: uniq(unknowns),
-    unclear: uniq([...unclear, ...unknowns]),
+    unclear: uniq(unclear),
+    ignored: uniq(ignored),
     unassigned,
+    sizeRuns,
     needsConfirm,
     askWhich: askWhich || unassigned.length > 0,
+    multipleRuns,
     extras,
     tokenLanguage: language,
     mixedWording: mixed,

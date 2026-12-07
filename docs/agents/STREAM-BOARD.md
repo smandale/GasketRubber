@@ -19,5 +19,6 @@
 | T-030 | Remove model download from buyer UX | DONE | arjuna / bhima | TC-18; browser speech on `/`; reconfirmed no Shruti on buyer. |
 | T-031 | Slot-stable sizes + speech alternatives | DONE | bhima / arjuna | Unclear slots stay put; maxAlternatives=5; Speak again in. |
 | T-032 | Any-format size input + number-words dictionary | DONE | bhima / arjuna / yama | Roman hi/mr words; ask-which for 1–2 numbers; hi/mr TODO_CONFIRM. |
+| T-033 | Size-run first; ignore Marathi/Hindi fillers | DONE | bhima / arjuna / yama | Conditional ani/and/aur; ignored-words.json TODO_CONFIRM. |
 | TC-08 | Voice commercial policy | CONFIRMED | Owner | browser speech fallback; Shruti lab under test; no paid service. |
 | TC-18 | Buyer voice vs Shruti lab | CONFIRMED | Owner | Buyer = browser speech; Shruti on `/lab/voice` until Marathi accuracy + approval; no buyer progress UI. |

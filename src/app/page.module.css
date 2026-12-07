@@ -136,6 +136,12 @@
   font-size: 0.9rem;
 }
 
+.ignoredLine {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
 .confirm {
   padding: 0 1rem 1.25rem;
   display: grid;

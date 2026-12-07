@@ -59,7 +59,12 @@ export const hi: Dictionary = {
   example_spaces: "35 55 7",
   example_mr_words: "पस्तीस बाय पंचावन्न बाय सात", // TODO_CONFIRM
   example_partial_roman: "Oil seal by panchawan (बाकी दोन पूछें)", // TODO_CONFIRM
+  example_mr_sentence: "mala oil seal hawe ahet ani size ahe 35 by 55 by 7", // TODO_CONFIRM
+  example_hi_sentence: "mujhe oil seal chahiye aur size hai 35 by 55 by 7", // TODO_CONFIRM
   examples_heading: "उदाहरण", // TODO_CONFIRM
+  ignored_words: "नज़रअंदाज़ शब्द: {words}", // TODO_CONFIRM
+  multiple_runs_ask: "एक से अधिक आकार मिले। आप कौन सा चाहते हैं?", // TODO_CONFIRM
+  multiple_runs_pick: "{sizes} उपयोग करें", // TODO_CONFIRM
   slot_source_label: "'{label}' से", // TODO_CONFIRM
   slot_source_order: "क्रम से, कृपया पुष्टि करें", // TODO_CONFIRM
   slot_source_none: "नहीं दिया", // TODO_CONFIRM

@@ -11,6 +11,7 @@ import {
   hasThreeValidSlots,
   normalizeSpokenSizes,
   type NormalizeResult,
+  type SizeRun,
   type UnassignedNumber,
 } from "@/lib/normalize";
 import { labelForMissingField } from "@/lib/parseQuery";
@@ -55,6 +56,8 @@ export default function Home() {
   >([]);
   const [unclear, setUnclear] = useState<string[]>([]);
   const [unknowns, setUnknowns] = useState<string[]>([]);
+  const [ignored, setIgnored] = useState<string[]>([]);
+  const [sizeRuns, setSizeRuns] = useState<SizeRun[]>([]);
   const [unassigned, setUnassigned] = useState<UnassignedNumber[]>([]);
   const [needsConfirm, setNeedsConfirm] = useState(false);
   const [slotSources, setSlotSources] = useState<{ id: string; od: string; width: string }>({
@@ -123,6 +126,8 @@ export default function Home() {
       { label: "MR words", value: t(displayLang, "example_mr_words") },
       { label: "HI", value: t(displayLang, "example_hi") },
       { label: "Partial", value: t(displayLang, "example_partial_roman") },
+      { label: "MR sentence", value: t(displayLang, "example_mr_sentence") },
+      { label: "HI sentence", value: t(displayLang, "example_hi_sentence") },
     ],
     [displayLang],
   );
@@ -163,6 +168,8 @@ export default function Home() {
     setConversions(normalized.conversions);
     setUnclear(normalized.unclear);
     setUnknowns(normalized.unknowns);
+    setIgnored(normalized.ignored);
+    setSizeRuns(normalized.multipleRuns ? normalized.sizeRuns : []);
     setUnassigned(normalized.unassigned);
     setNeedsConfirm(normalized.needsConfirm);
     setSlotSources({
@@ -196,6 +203,24 @@ export default function Home() {
       slot === "od" ? field : odField,
       slot === "width" ? field : widthField,
     );
+  }
+
+  function pickSizeRun(run: SizeRun) {
+    const id = toField(run.slots.id_mm);
+    const od = toField(run.slots.od_mm);
+    const width = toField(run.slots.width_mm);
+    setIdField(id);
+    setOdField(od);
+    setWidthField(width);
+    setSizeRuns([]);
+    setUnassigned([]);
+    setNeedsConfirm(true);
+    setSlotSources({
+      id: id ? "from order, please confirm" : "not given",
+      od: od ? "from order, please confirm" : "not given",
+      width: width ? "from order, please confirm" : "not given",
+    });
+    focusFirstEmpty(id, od, width);
   }
 
   function onPrepare(e?: FormEvent) {
@@ -448,12 +473,33 @@ export default function Home() {
             <p className={styles.micMsg}>
               {t(displayLang, "not_understood", {
                 words: [...new Set([...unknowns, ...unclear])].join(", "),
-              })}
-              {" "}
+              })}{" "}
               {t(displayLang, "unclear_please_type", {
                 words: [...new Set([...unknowns, ...unclear])].join(", "),
               })}
             </p>
+          )}
+          {ignored.length > 0 && (
+            <p className={styles.ignoredLine}>
+              {t(displayLang, "ignored_words", { words: ignored.join(", ") })}
+            </p>
+          )}
+          {sizeRuns.length > 1 && (
+            <div className={styles.askWhich}>
+              <p>{t(displayLang, "multiple_runs_ask")}</p>
+              <div className={styles.langs} role="group">
+                {sizeRuns.map((run) => (
+                  <button
+                    key={run.text}
+                    type="button"
+                    className={styles.lang}
+                    onClick={() => pickSizeRun(run)}
+                  >
+                    {t(displayLang, "multiple_runs_pick", { sizes: run.text })}
+                  </button>
+                ))}
+              </div>
+            </div>
           )}
           {showSpeakAgain && micSupported && (
             <div className={styles.detectedLang}>
