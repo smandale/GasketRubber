@@ -12,4 +12,4 @@
 | T-023 | Browser voice engine + mic UI | DONE | bhima / arjuna | Free browser STT; confirm sizes before search. |
 | T-024 | Spoken-number normalizer | DONE | bhima | en/hi/mr tables TODO_CONFIRM. |
 | T-025 | Phase 3 automated tests + manual checklist | DONE | yama | Automated PASS; real-voice UNVERIFIED. |
-| T-026 | Push Phase 3 to `dev` preview only | ASSIGNED | hanuman | No main merge. |
+| T-026 | Push Phase 3 to `dev` preview only | DONE | hanuman | `a99018e` on github/dev; preview needs Vercel login. |
