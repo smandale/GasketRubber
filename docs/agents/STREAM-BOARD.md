@@ -20,5 +20,11 @@
 | T-031 | Slot-stable sizes + speech alternatives | DONE | bhima / arjuna | Unclear slots stay put; maxAlternatives=5; Speak again in. |
 | T-032 | Any-format size input + number-words dictionary | DONE | bhima / arjuna / yama | Roman hi/mr words; ask-which for 1–2 numbers; hi/mr TODO_CONFIRM. |
 | T-033 | Size-run first; ignore Marathi/Hindi fillers | DONE | bhima / arjuna / yama | Conditional ani/and/aur; ignored-words.json TODO_CONFIRM. |
-| TC-08 | Voice commercial policy | CONFIRMED | Owner | browser speech fallback; Shruti lab under test; no paid service. |
+| TC-08 | Voice / LLM commercial policy | CONFIRMED | Owner | Rules first; Gemini free tier as fallback; browser speech for voice; Shruti on lab only. |
 | TC-18 | Buyer voice vs Shruti lab | CONFIRMED | Owner | Buyer = browser speech; Shruti on `/lab/voice` until Marathi accuracy + approval; no buyer progress UI. |
+| TC-19 | Gemini free-tier fallback | CONFIRMED | Owner | Free tier only; no paid upgrade without approval; India launch; strip PII before send. |
+| TC-20 | Log buyer corrections | OPEN | Owner | Needs consent notice + approval before any storage. Do not enable storage. |
+| T-034 | Gold test set (synthetic) | DONE | yama | `docs/qa/gold-set/queries.jsonl` — 20 fewshot / 100 eval. |
+| T-035 | Gemini extract + validation | DONE | bhima | `src/lib/llm/extract.ts`; kill switch `LLM_FALLBACK_ENABLED`. |
+| T-036 | AI-assisted UI confirm | DONE | arjuna | Buyer confirms AI sizes; no provider names in UI. |
+| T-037 | Gold eval script | DONE | yama | `scripts/eval-gold.ts`; results UNVERIFIED until owner runs. |

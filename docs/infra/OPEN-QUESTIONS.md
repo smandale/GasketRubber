@@ -1,5 +1,20 @@
 # Open infrastructure questions
 
+## TC-19 — Gemini free tier (confirmed) and geography restriction
+
+**Status:** CONFIRMED for India launch; restriction noted.
+
+- Owner approves **Gemini API FREE tier only** as a fallback for reading size sentences (TC-19).
+- No paid Gemini upgrade without separate approval.
+- Free-tier content may be used by Google to improve its products — send only the cleaned search sentence after personal-data stripping.
+- **Google's terms allow only paid Gemini services for users in the EU, UK, and Switzerland.** This store launches in **India only**. If selling or serving those regions later, do not enable the free-tier fallback there without a paid plan and fresh legal review.
+
+## TC-20 — Logging buyer corrections
+
+**Status:** OPEN. Do not store corrections yet.
+
+Logging (original sentence, parsed sizes, corrected sizes) needs a consent notice and owner approval before anything is stored.
+
 ## TC-15 — System of record for orders and stock
 
 **Status:** OPEN. Do not decide without the owner.
