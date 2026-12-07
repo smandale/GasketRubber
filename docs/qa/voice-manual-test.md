@@ -42,5 +42,15 @@ Privacy: speech goes to the browser vendor. Do not say private information.
 | 34 | HI | मुझे ऑयल सील पैंतीस बाई पचपन बाई सात चाहिए | | | | | | |
 | 35 | EN | I need oil seal 35 by 55 by 7 | | | | | | |
 | 36 | EN | Mic toggle: start, then press **Stop** within 2s (must return to idle) | | | | | | |
+| 37 | EN | Mala oil seal 35 by 55 by 7 (must keep listening through the whole sentence; sizes 35/55/7) | | | | | | |
+| 38 | EN | Mala Oil seal 35257 inch (no sizes; ignore 35257; Search disabled; no absurd mm conversion) | | | | | | |
+| 39 | EN | oil seal 35 buy 55 buy 7 → 35/55/7 | | | | | | |
+| 40 | EN | oil seal 35 bye 55 bye 7 → 35/55/7 | | | | | | |
+| 41 | EN | 3 inch by 4 inch by 1 inch → 76.2 / 101.6 / 25.4 with conversion notes | | | | | | |
+| 42 | EN | 5000 by 55 by 7 → ID empty, OD 55, width 7; unclear note for 5000; Search disabled | | | | | | |
+| 43 | EN | With empty ID/OD/width, confirm **Search these sizes** is disabled | | | | | | |
+| 44 | EN | Ask/missing UI shows ID, OD, Width — never `id_mm` / `od_mm` / `width_mm` | | | | | | |
+| 45 | EN | Continuous: pause ~1s mid-sentence — must NOT stop; silence ~3s after last word — must stop | | | | | | |
+| 46 | EN | Listening label shows “Listening in English” and “Stops after 3 seconds of silence” | | | | | | |
 
-Notes for testers: after speaking, edit transcript/fields if needed, then press **Search these sizes**. Mark Correct only if final confirmed sizes match the intended mm values. Select the matching language toggle before speaking Hindi or Marathi.
+Notes for testers: after speaking, edit transcript/fields if needed, then press **Search these sizes** (enabled only when ID, OD, and width are all valid). Mark Correct only if final confirmed sizes match the intended mm values. Select the matching language toggle before speaking Hindi or Marathi.

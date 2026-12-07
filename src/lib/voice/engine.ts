@@ -41,6 +41,7 @@ type SpeechRecognitionEventLike = {
   resultIndex: number;
   results: ArrayLike<{
     isFinal: boolean;
+    length: number;
     0: { transcript: string };
   }>;
 };
@@ -57,11 +58,17 @@ function getRecognitionConstructor(): (new () => BrowserRecognition) | null {
 export class BrowserSpeechEngine implements VoiceEngine {
   private recognition: BrowserRecognition | null = null;
   private listening = false;
+  private userStopped = false;
   private hadText = false;
+  private restartUsed = false;
+  private langCode = "en-IN";
   private handlers: VoiceEngineHandlers | null = null;
-  private noSpeechTimer: ReturnType<typeof setTimeout> | null = null;
+  private finals: string[] = [];
+  private resultOffset = 0;
+  private silenceTimer: ReturnType<typeof setTimeout> | null = null;
   private maxTimer: ReturnType<typeof setTimeout> | null = null;
   private stopFallbackTimer: ReturnType<typeof setTimeout> | null = null;
+  private ending = false;
 
   isSupported(): boolean {
     return getRecognitionConstructor() !== null;
@@ -72,43 +79,52 @@ export class BrowserSpeechEngine implements VoiceEngine {
   }
 
   start(langCode: string, handlers: VoiceEngineHandlers): void {
-    if (this.listening) {
-      // Never call start() while already listening.
-      return;
-    }
+    if (this.listening) return;
+    this.handlers = handlers;
+    this.langCode = langCode;
+    this.userStopped = false;
+    this.restartUsed = false;
+    this.hadText = false;
+    this.finals = [];
+    this.resultOffset = 0;
+    this.ending = false;
+    this.beginSession(handlers, langCode);
+  }
 
+  private beginSession(handlers: VoiceEngineHandlers, langCode: string): void {
     const Ctor = getRecognitionConstructor();
     if (!Ctor) {
       handlers.onError?.("unsupported");
       return;
     }
 
-    this.handlers = handlers;
-    this.hadText = false;
     const recognition = new Ctor();
     this.recognition = recognition;
     recognition.lang = langCode;
-    recognition.continuous = false;
+    recognition.continuous = true;
     recognition.interimResults = true;
     recognition.maxAlternatives = 1;
 
     recognition.onresult = (event) => {
       let interim = "";
-      let finalText = "";
       for (let i = event.resultIndex; i < event.results.length; i += 1) {
         const piece = event.results[i]?.[0]?.transcript ?? "";
-        if (event.results[i]?.isFinal) finalText += piece;
-        else interim += piece;
+        const slot = this.resultOffset + i;
+        if (event.results[i]?.isFinal) {
+          this.finals[slot] = piece;
+        } else {
+          interim += piece;
+        }
       }
-      if (interim) {
+      const finalText = this.finals.filter(Boolean).join(" ").trim();
+      const live = [finalText, interim].filter(Boolean).join(" ").trim();
+      if (live) {
         this.hadText = true;
-        this.resetNoSpeechTimer();
-        handlers.onInterim?.(interim);
+        this.resetSilenceTimer();
+        handlers.onInterim?.(live);
       }
       if (finalText) {
-        this.hadText = true;
-        this.clearNoSpeechTimer();
-        handlers.onFinal?.(finalText.trim());
+        handlers.onFinal?.(finalText);
       }
     };
 
@@ -121,36 +137,69 @@ export class BrowserSpeechEngine implements VoiceEngine {
       else if (err === "audio-capture") code = "audio_capture";
       else if (err === "language-not-supported") code = "language_not_supported";
       else if (err === "aborted") code = "aborted";
+      // no-speech under continuous: let silence/max timers decide; still surface code
+      if (err === "no-speech" && !this.userStopped && this.listening) {
+        handlers.onError?.(code);
+        return;
+      }
       handlers.onError?.(code);
+      if (err === "aborted" && this.userStopped) {
+        // onend will finish
+        return;
+      }
+      if (err !== "aborted" && err !== "no-speech") {
+        this.userStopped = true;
+      }
     };
 
     recognition.onnomatch = () => {
-      handlers.onError?.("no_speech");
+      // continuous mode: silence timer decides; idle only when finally stopped via onend
     };
 
     recognition.onend = () => {
-      this.clearTimers();
-      const hadText = this.hadText;
-      this.listening = false;
-      this.recognition = null;
-      handlers.onEnd?.(hadText);
+      this.clearStopFallback();
+      if (
+        this.listening &&
+        !this.userStopped &&
+        !this.restartUsed &&
+        !this.ending &&
+        this.maxTimer !== null
+      ) {
+        this.restartUsed = true;
+        this.resultOffset = this.finals.length;
+        this.recognition = null;
+        try {
+          this.beginSession(handlers, this.langCode);
+          return;
+        } catch {
+          // fall through
+        }
+      }
+      this.finish(handlers);
     };
 
     try {
       recognition.start();
       this.listening = true;
-      this.resetNoSpeechTimer();
-      this.maxTimer = setTimeout(() => {
-        this.stop();
-      }, 20_000);
+      this.resetSilenceTimer();
+      if (!this.maxTimer) {
+        this.maxTimer = setTimeout(() => {
+          this.userStopped = true;
+          this.ending = true;
+          this.stop();
+        }, 20_000);
+      }
     } catch {
       this.listening = false;
       this.recognition = null;
       handlers.onError?.("unknown");
+      handlers.onEnd?.(this.hadText);
     }
   }
 
   stop(): void {
+    this.userStopped = true;
+    this.ending = true;
     if (!this.recognition || !this.listening) {
       this.listening = false;
       return;
@@ -161,16 +210,18 @@ export class BrowserSpeechEngine implements VoiceEngine {
       this.abort();
       return;
     }
-    // If stop does not end within 2 seconds, abort.
     this.stopFallbackTimer = setTimeout(() => {
       if (this.listening) this.abort();
     }, 2_000);
   }
 
   abort(): void {
+    this.userStopped = true;
+    this.ending = true;
     this.clearTimers();
     if (!this.recognition) {
       this.listening = false;
+      this.handlers?.onEnd?.(this.hadText);
       return;
     }
     try {
@@ -183,24 +234,40 @@ export class BrowserSpeechEngine implements VoiceEngine {
     this.handlers?.onEnd?.(this.hadText);
   }
 
-  private resetNoSpeechTimer() {
-    this.clearNoSpeechTimer();
-    this.noSpeechTimer = setTimeout(() => {
-      if (this.listening && !this.hadText) this.stop();
-    }, 8_000);
+  private finish(handlers: VoiceEngineHandlers) {
+    this.clearTimers();
+    this.listening = false;
+    this.recognition = null;
+    this.ending = false;
+    handlers.onEnd?.(this.hadText);
   }
 
-  private clearNoSpeechTimer() {
-    if (this.noSpeechTimer) clearTimeout(this.noSpeechTimer);
-    this.noSpeechTimer = null;
+  private resetSilenceTimer() {
+    this.clearSilenceTimer();
+    this.silenceTimer = setTimeout(() => {
+      if (this.listening) {
+        this.userStopped = true;
+        this.ending = true;
+        this.stop();
+      }
+    }, 3_000);
+  }
+
+  private clearSilenceTimer() {
+    if (this.silenceTimer) clearTimeout(this.silenceTimer);
+    this.silenceTimer = null;
+  }
+
+  private clearStopFallback() {
+    if (this.stopFallbackTimer) clearTimeout(this.stopFallbackTimer);
+    this.stopFallbackTimer = null;
   }
 
   private clearTimers() {
-    this.clearNoSpeechTimer();
+    this.clearSilenceTimer();
+    this.clearStopFallback();
     if (this.maxTimer) clearTimeout(this.maxTimer);
     this.maxTimer = null;
-    if (this.stopFallbackTimer) clearTimeout(this.stopFallbackTimer);
-    this.stopFallbackTimer = null;
   }
 }
 

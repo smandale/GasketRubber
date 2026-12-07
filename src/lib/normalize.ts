@@ -6,6 +6,7 @@ export type NormalizeResult = {
   text: string;
   conversions: Array<{ original: string; mm: number; note: string }>;
   unknowns: string[];
+  unclear: string[];
 };
 
 type WordTable = {
@@ -40,8 +41,25 @@ const DEVANAGARI_DIGITS: Record<string, string> = {
 };
 
 const INCH_TO_MM = 25.4;
+const MAX_MM = 1000;
+/** Placeholder so parseQuery keeps later dimensions in the correct slot. */
+export const UNCLEAR_SLOT = "?";
 
-const EXTRA_SEPARATORS = ["बाय", "by", "x", "×", "*", "एक्स", "बाई", "गुणिले", "गुणा"];
+const EXTRA_SEPARATORS = [
+  "बाय",
+  "बाई",
+  "by",
+  "buy",
+  "bye",
+  "bi",
+  "bai",
+  "x",
+  "×",
+  "*",
+  "एक्स",
+  "गुणिले",
+  "गुणा",
+];
 
 const FILLERS = [
   "मला",
@@ -60,6 +78,14 @@ const FILLERS = [
   "i",
   "need",
   "want",
+  "mala",
+  "mujhe",
+  "mi",
+  "hava",
+  "hawa",
+  "havi",
+  "pahije",
+  "chahiye",
 ];
 
 function normalizeDigits(input: string): string {
@@ -110,13 +136,22 @@ function isFiller(token: string): boolean {
   return FILLERS.includes(token.toLowerCase());
 }
 
+function isValidMm(value: number): boolean {
+  return Number.isFinite(value) && value > 0 && value <= MAX_MM;
+}
+
+function digitCount(raw: string): number {
+  return (raw.match(/\d/g) ?? []).length;
+}
+
 /**
  * Convert spoken / Devanagari size phrases into digit form for parseQuery.
- * Never guesses unknown tokens (S4, L5).
+ * Never guesses unknown or unclear tokens (S4, L5).
  */
 export function normalizeSpokenSizes(raw: string): NormalizeResult {
   const conversions: NormalizeResult["conversions"] = [];
   const unknowns: string[] = [];
+  const unclear: string[] = [];
   let text = normalizeDigits(raw.trim());
 
   text = text
@@ -131,6 +166,16 @@ export function normalizeSpokenSizes(raw: string): NormalizeResult {
 
   const out: string[] = [];
   let i = 0;
+
+  const pushValidMm = (value: number, sourceLabel?: string) => {
+    if (!isValidMm(value)) {
+      unclear.push(sourceLabel ?? String(value));
+      out.push(UNCLEAR_SLOT);
+      return;
+    }
+    out.push(String(value));
+  };
+
   while (i < tokens.length) {
     const tok = tokens[i] ?? "";
 
@@ -141,20 +186,32 @@ export function normalizeSpokenSizes(raw: string): NormalizeResult {
     }
 
     if (/^\d+(?:\.\d+)?$/.test(tok)) {
+      if (digitCount(tok) > 4) {
+        unclear.push(tok);
+        out.push(UNCLEAR_SLOT);
+        i += 1;
+        if (tokens[i] && isInch(tokens[i]!)) i += 1;
+        continue;
+      }
       const value = Number(tok);
       const next = tokens[i + 1] ?? "";
       if (next && isInch(next)) {
         const mm = Math.round(value * INCH_TO_MM * 1000) / 1000;
-        conversions.push({
-          original: `${value} inch`,
-          mm,
-          note: `1 inch = 25.4 mm → ${mm} mm`,
-        });
-        out.push(String(mm));
+        if (isValidMm(mm)) {
+          conversions.push({
+            original: `${value} inch`,
+            mm,
+            note: `1 inch = 25.4 mm → ${mm} mm`,
+          });
+          out.push(String(mm));
+        } else {
+          unclear.push(`${tok} ${next}`);
+          out.push(UNCLEAR_SLOT);
+        }
         i += 2;
         continue;
       }
-      out.push(String(value));
+      pushValidMm(value, tok);
       i += 1;
       continue;
     }
@@ -167,7 +224,7 @@ export function normalizeSpokenSizes(raw: string): NormalizeResult {
         i += 1;
         continue;
       }
-      out.push(String(base + 0.5));
+      pushValidMm(base + 0.5, `${tok} ${next}`);
       i += 2;
       continue;
     }
@@ -176,12 +233,18 @@ export function normalizeSpokenSizes(raw: string): NormalizeResult {
       const next = tokens[i + 1] ?? "";
       const frac = lookupWord(next) ?? (/^\d+$/.test(next) ? Number(next) : null);
       const prev = out[out.length - 1];
-      if (frac === null || prev === undefined || Number.isNaN(Number(prev))) {
+      if (frac === null || prev === undefined || prev === UNCLEAR_SLOT || Number.isNaN(Number(prev))) {
         unknowns.push(tok);
         i += 1;
         continue;
       }
-      out[out.length - 1] = String(Number(prev) + frac / 10);
+      const value = Number(prev) + frac / 10;
+      if (!isValidMm(value)) {
+        unclear.push(String(value));
+        out[out.length - 1] = UNCLEAR_SLOT;
+      } else {
+        out[out.length - 1] = String(value);
+      }
       i += 2;
       continue;
     }
@@ -192,12 +255,12 @@ export function normalizeSpokenSizes(raw: string): NormalizeResult {
       const nextVal = lookupWord(next);
       const isTens = TABLES.some((t) => tok.toLowerCase() in t.tens);
       if (isTens && nextVal !== null && nextVal < 10) {
-        out.push(String(compound + nextVal));
+        pushValidMm(compound + nextVal, `${tok} ${next}`);
         i += 2;
         continue;
       }
       if (isHundred(next)) {
-        out.push(String(compound * 100));
+        pushValidMm(compound * 100, `${tok} ${next}`);
         i += 2;
         continue;
       }
@@ -209,16 +272,21 @@ export function normalizeSpokenSizes(raw: string): NormalizeResult {
       const maybeInch = tokens[i + 1] ?? "";
       if (maybeInch && isInch(maybeInch)) {
         const mm = Math.round(compound * INCH_TO_MM * 1000) / 1000;
-        conversions.push({
-          original: `${compound} inch`,
-          mm,
-          note: `1 inch = 25.4 mm → ${mm} mm`,
-        });
-        out.push(String(mm));
+        if (isValidMm(mm)) {
+          conversions.push({
+            original: `${compound} inch`,
+            mm,
+            note: `1 inch = 25.4 mm → ${mm} mm`,
+          });
+          out.push(String(mm));
+        } else {
+          unclear.push(`${tok} ${maybeInch}`);
+          out.push(UNCLEAR_SLOT);
+        }
         i += 2;
         continue;
       }
-      out.push(String(compound));
+      pushValidMm(compound, tok);
       i += 1;
       continue;
     }
@@ -229,21 +297,48 @@ export function normalizeSpokenSizes(raw: string): NormalizeResult {
       continue;
     }
 
-    // Keep digit-bearing tokens (e.g. "35x56x7") for parseQuery; never invent numbers.
+    if (/\d/.test(tok) && /[xX×*]/.test(tok)) {
+      out.push(tok);
+      i += 1;
+      continue;
+    }
+
+    if (/\d/.test(tok) && digitCount(tok) > 4) {
+      unclear.push(tok);
+      out.push(UNCLEAR_SLOT);
+      i += 1;
+      continue;
+    }
+
     if (/\d/.test(tok)) {
       out.push(tok);
       i += 1;
       continue;
     }
 
-    // Unknown spoken word — do not guess a number; drop filler-like noise.
     unknowns.push(tok);
     i += 1;
   }
 
+  const hasDimension = out.some((t) => /^\d+(?:\.\d+)?$/.test(t));
+  // Only keep conversions when at least one valid dimension remains
+  const finalConversions = hasDimension ? conversions : [];
+  // If the only slots are unclear placeholders, drop them so parse sees empty
+  const cleaned = hasDimension
+    ? out
+    : out.filter((t) => t !== UNCLEAR_SLOT && t !== "x");
+
   return {
-    text: out.join(" "),
-    conversions,
+    text: cleaned.join(" "),
+    conversions: finalConversions,
     unknowns,
+    unclear,
   };
+}
+
+export function looksNonEnglishSpeech(raw: string): boolean {
+  if (/[\u0900-\u097F]/.test(raw)) return true;
+  return /\b(mala|mujhe|mi|hava|hawa|havi|pahije|chahiye|paintees|pastis|pachpan|panchavann)\b/i.test(
+    raw,
+  );
 }

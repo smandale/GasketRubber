@@ -8,6 +8,7 @@ export const en = {
   mic_stop: "Stop",
   mic_listening: "Listening…",
   mic_listening_in: "Listening in {lang}",
+  mic_silence_hint: "Stops after 3 seconds of silence",
   mic_processing: "Processing…",
   mic_error: "Mic error",
   mic_unsupported: "Voice is not supported in this browser. Please type the size.",
@@ -18,14 +19,22 @@ export const en = {
   mic_language_not_supported: "This speech language is not supported here. Try another browser or type the size.",
   mic_missed_hint:
     "Didn't catch that. If you are speaking Hindi or Marathi, select हिंदी or मराठी first, then try again.",
+  mic_lang_mismatch_hint:
+    "It looks like you are speaking Hindi or Marathi. Select हिंदी or मराठी for better results.",
   privacy_notice:
     "Speech is processed by your browser vendor’s service. Do not say anything private.",
   transcript_label: "Transcript (editable)",
   understood_prefix: "We understood:",
   understood_suffix: "Is this correct?",
+  could_not_read_sizes:
+    "We could not read the sizes. Please type them in the boxes, or speak again.",
+  unclear_ignored: "We heard '{token}' and ignored it, because it is not a valid size.",
   field_id: "ID (mm)",
   field_od: "OD (mm)",
   field_width: "Width (mm)",
+  label_id: "ID",
+  label_od: "OD",
+  label_width: "Width",
   conversion_heading: "Unit conversion to confirm",
   lang_en: "English",
   lang_hi: "हिंदी",

@@ -11,6 +11,7 @@ export const mr: Dictionary = {
   mic_stop: "थांबा", // TODO_CONFIRM
   mic_listening: "ऐकत आहे…", // TODO_CONFIRM
   mic_listening_in: "{lang} मध्ये ऐकत आहे", // TODO_CONFIRM
+  mic_silence_hint: "३ सेकंदांच्या शांततेनंतर थांबते", // TODO_CONFIRM
   mic_processing: "प्रक्रिया सुरू…", // TODO_CONFIRM
   mic_error: "माइक त्रुटी", // TODO_CONFIRM
   mic_unsupported: "या ब्राउझरमध्ये आवाज समर्थित नाही. कृपया आकार लिहा.", // TODO_CONFIRM
@@ -21,14 +22,22 @@ export const mr: Dictionary = {
   mic_language_not_supported: "ही भाषा येथे समर्थित नाही. दुसरा ब्राउझर वापरा किंवा लिहा.", // TODO_CONFIRM
   mic_missed_hint:
     "समजले नाही. हिंदी किंवा मराठी बोलत असाल तर आधी हिंदी किंवा मराठी निवडा, मग पुन्हा प्रयत्न करा.", // TODO_CONFIRM
+  mic_lang_mismatch_hint:
+    "तुम्ही हिंदी किंवा मराठी बोलत आहात असे वाटते. चांगल्या परिणामांसाठी हिंदी किंवा मराठी निवडा.", // TODO_CONFIRM
   privacy_notice:
     "बोलणे तुमच्या ब्राउझर विक्रेत्याच्या सेवेद्वारे प्रक्रिया होते. खाजगी गोष्टी बोलू नका.", // TODO_CONFIRM
   transcript_label: "ट्रान्सक्रिप्ट (संपादनयोग्य)", // TODO_CONFIRM
   understood_prefix: "आम्ही समजलो:", // TODO_CONFIRM
   understood_suffix: "हे बरोबर आहे का?", // TODO_CONFIRM
+  could_not_read_sizes:
+    "आम्ही आकार वाचू शकलो नाही. कृपया बॉक्समध्ये लिहा, किंवा पुन्हा बोला.", // TODO_CONFIRM
+  unclear_ignored: "आम्ही '{token}' ऐकले आणि दुर्लक्ष केले, कारण तो वैध आकार नाही.", // TODO_CONFIRM
   field_id: "ID (मिमी)", // TODO_CONFIRM
   field_od: "OD (मिमी)", // TODO_CONFIRM
   field_width: "रुंदी (मिमी)", // TODO_CONFIRM
+  label_id: "ID", // TODO_CONFIRM
+  label_od: "OD", // TODO_CONFIRM
+  label_width: "रुंदी", // TODO_CONFIRM
   conversion_heading: "पुष्टीसाठी एकक रूपांतर", // TODO_CONFIRM
   lang_en: "English",
   lang_hi: "हिंदी",

@@ -1,4 +1,5 @@
 import type { ExtractedQuery, MissingField } from "@/contracts/result";
+import { UNCLEAR_SLOT } from "@/lib/normalize";
 
 const DEVANAGARI_DIGITS: Record<string, string> = {
   "०": "0",
@@ -13,24 +14,29 @@ const DEVANAGARI_DIGITS: Record<string, string> = {
   "९": "9",
 };
 
+const MAX_MM = 1000;
+
 function normalizeDigits(input: string): string {
   return input.replace(/[०-९]/g, (d) => DEVANAGARI_DIGITS[d] ?? d);
 }
 
-function toNumber(raw: string): number | null {
+function toNumber(raw: string | undefined): number | null {
+  if (!raw || raw === UNCLEAR_SLOT || raw === "?") return null;
   const n = Number.parseFloat(raw);
-  return Number.isFinite(n) ? n : null;
+  if (!Number.isFinite(n)) return null;
+  if (n <= 0 || n > MAX_MM) return null;
+  return n;
 }
 
 /**
- * Parse typed size queries. Spoken number words are out of scope until Phase 3.
+ * Parse typed size queries. Spoken number words go through normalizeSpokenSizes first.
  */
 export function parseQuery(rawText: string): ExtractedQuery {
   const raw_text = rawText;
   let text = normalizeDigits(rawText.trim());
   text = text
-    .replace(/बाई|गुणिले/gi, "x")
-    .replace(/\bby\b/gi, "x")
+    .replace(/बाई|बाय|गुणिले|गुणा|एक्स/gi, "x")
+    .replace(/\b(by|buy|bye|bi|bai)\b/gi, "x")
     .replace(/[×✕✱*]/g, "x");
 
   let id_mm: number | null = null;
@@ -38,7 +44,7 @@ export function parseQuery(rawText: string): ExtractedQuery {
   let width_mm: number | null = null;
 
   const labeled = text.match(
-    /(?:\bid\b|\bID\b)\s*[:=]?\s*(\d+(?:\.\d+)?).*?(?:\bod\b|\bOD\b)\s*[:=]?\s*(\d+(?:\.\d+)?).*?(?:width|w)\s*[:=]?\s*(\d+(?:\.\d+)?)/i,
+    /(?:\bid\b|\bID\b)\s*[:=]?\s*(\d+(?:\.\d+)?|\?).*?(?:\bod\b|\bOD\b)\s*[:=]?\s*(\d+(?:\.\d+)?|\?).*?(?:width|w)\s*[:=]?\s*(\d+(?:\.\d+)?|\?)/i,
   );
   if (labeled) {
     id_mm = toNumber(labeled[1]);
@@ -48,7 +54,7 @@ export function parseQuery(rawText: string): ExtractedQuery {
   }
 
   const triple = text.match(
-    /(\d+(?:\.\d+)?)\s*[xX]\s*(\d+(?:\.\d+)?)\s*[xX]\s*(\d+(?:\.\d+)?)/,
+    /(\d+(?:\.\d+)?|\?)\s*[xX]\s*(\d+(?:\.\d+)?|\?)\s*[xX]\s*(\d+(?:\.\d+)?|\?)/,
   );
   if (triple) {
     id_mm = toNumber(triple[1]);
@@ -57,7 +63,7 @@ export function parseQuery(rawText: string): ExtractedQuery {
     return { id_mm, od_mm, width_mm, raw_text };
   }
 
-  const pair = text.match(/(\d+(?:\.\d+)?)\s*[xX]\s*(\d+(?:\.\d+)?)/);
+  const pair = text.match(/(\d+(?:\.\d+)?|\?)\s*[xX]\s*(\d+(?:\.\d+)?|\?)/);
   if (pair) {
     id_mm = toNumber(pair[1]);
     od_mm = toNumber(pair[2]);
@@ -65,8 +71,8 @@ export function parseQuery(rawText: string): ExtractedQuery {
     return { id_mm, od_mm, width_mm, raw_text };
   }
 
-  // Fallback: take first 2–3 numbers in order (supports "oil seal 35 55 7")
-  const nums = text.match(/\d+(?:\.\d+)?/g) ?? [];
+  // Fallback: take first 2–3 numbers/slots in order (supports "oil seal 35 55 7")
+  const nums = text.match(/\d+(?:\.\d+)?|\?/g) ?? [];
   if (nums.length >= 3 && nums[0] && nums[1] && nums[2]) {
     return {
       id_mm: toNumber(nums[0]),
@@ -83,6 +89,14 @@ export function parseQuery(rawText: string): ExtractedQuery {
       raw_text,
     };
   }
+  if (nums.length === 1 && nums[0]) {
+    return {
+      id_mm: toNumber(nums[0]),
+      od_mm: null,
+      width_mm: null,
+      raw_text,
+    };
+  }
 
   return { id_mm, od_mm, width_mm, raw_text };
 }
@@ -93,4 +107,13 @@ export function missingDimensions(query: ExtractedQuery): MissingField[] {
   if (query.od_mm === null) missing.push("od_mm");
   if (query.width_mm === null) missing.push("width_mm");
   return missing;
+}
+
+export function labelForMissingField(
+  field: MissingField,
+  labels: { id: string; od: string; width: string },
+): string {
+  if (field === "id_mm") return labels.id;
+  if (field === "od_mm") return labels.od;
+  return labels.width;
 }
