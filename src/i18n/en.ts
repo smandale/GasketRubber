@@ -15,6 +15,10 @@ export const en = {
   mic_error: "Mic error",
   mic_unsupported: "Voice is not supported in this browser. Please type the size.",
   mic_permission: "Microphone permission denied. Please type the size.",
+  mic_permission_help:
+    "Android Chrome: tap the lock icon in the address bar → Permissions → Microphone → Allow, then reload. iPhone Safari: Settings → Safari → Microphone (or the site’s AA / aA menu → Website Settings) → Allow, then reload. You can always type the size instead.",
+  mic_no_speech_engine:
+    "Voice listening is not available in this browser. Please type the size in the box.",
   mic_network: "Network error during speech recognition. Please type the size.",
   mic_no_speech: "No speech heard. Please try again or type the size.",
   mic_audio_capture: "No microphone found. Please type the size.",

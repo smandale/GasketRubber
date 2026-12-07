@@ -16,10 +16,10 @@ import {
 } from "@/lib/normalize";
 import { labelForMissingField } from "@/lib/parseQuery";
 import {
-  ClipAudioRecorder,
   isAudioRecordingSupported,
-} from "@/lib/voice/audioRecorder";
-import { BrowserSpeechEngine, speechLangForUi } from "@/lib/voice/engine";
+  isBrowserSpeechSupported,
+} from "@/lib/voice/capabilities";
+import { speechLangForUi } from "@/lib/voice/langs";
 import styles from "./page.module.css";
 
 const VOICE_LANG_KEY = "gasket-voice-lang";
@@ -28,6 +28,8 @@ const VOICE_AUDIO_CONSENT_KEY = "gasket-voice-audio-consent";
 type MicState = "idle" | "listening" | "processing" | "error";
 type SlotKey = "id" | "od" | "width";
 type VoicePath = "audio" | "browser" | "none";
+type BrowserSpeechEngine = import("@/lib/voice/engine").BrowserSpeechEngine;
+type ClipAudioRecorder = import("@/lib/voice/audioRecorder").ClipAudioRecorder;
 
 function dim(value: number | null, notSpecified: string): string {
   return value === null ? notSpecified : `${value} mm`;
@@ -87,8 +89,10 @@ export default function Home() {
   const [micState, setMicState] = useState<MicState>("idle");
   const [micMessage, setMicMessage] = useState<string | null>(null);
   const [micSupported, setMicSupported] = useState(true);
+  const [browserSpeechOk, setBrowserSpeechOk] = useState(false);
+  const [audioRecordOk, setAudioRecordOk] = useState(false);
   const [voiceLang, setVoiceLang] = useState<Lang>("en");
-  /** True when Speak-in was chosen or three valid sizes remembered; else follow page labels. */
+  /** True when Speak-in / Speak again overrode page labels. */
   const [voiceLangPinned, setVoiceLangPinned] = useState(false);
   const [showSpeakAgain, setShowSpeakAgain] = useState(false);
   const [audioVoiceAvailable, setAudioVoiceAvailable] = useState(false);
@@ -96,6 +100,7 @@ export default function Home() {
   const [showAudioConsent, setShowAudioConsent] = useState(false);
   const [audioLevel, setAudioLevel] = useState(0);
   const [usingAudioPath, setUsingAudioPath] = useState(false);
+  const [showPermissionHelp, setShowPermissionHelp] = useState(false);
   const engineRef = useRef<BrowserSpeechEngine | null>(null);
   const audioRecorderRef = useRef<ClipAudioRecorder | null>(null);
   const micStateRef = useRef<MicState>("idle");
@@ -124,9 +129,11 @@ export default function Home() {
   }, [voiceLangPinned]);
 
   useEffect(() => {
-    const engine = new BrowserSpeechEngine();
-    engineRef.current = engine;
-    setMicSupported(engine.isSupported() || isAudioRecordingSupported());
+    const speechOk = isBrowserSpeechSupported();
+    const recordOk = isAudioRecordingSupported();
+    setBrowserSpeechOk(speechOk);
+    setAudioRecordOk(recordOk);
+    setMicSupported(speechOk || recordOk);
     try {
       // Last language that produced three valid sizes is the initial default only.
       // Changing page labels always takes over (see setPageLabels).
@@ -151,11 +158,49 @@ export default function Home() {
         setAudioVoiceAvailable(false);
       }
     })();
+
+    const releaseOnHide = () => {
+      if (document.visibilityState === "hidden") {
+        // Keep text so far; stop mic tracks when tab backgrounds or screen locks.
+        if (audioRecorderRef.current?.isListening()) {
+          audioRecorderRef.current.release();
+          setUsingAudioPath(false);
+          setMicState("idle");
+        }
+        if (engineRef.current?.isListening()) {
+          engineRef.current.stop();
+        }
+      }
+    };
+    const onPageHide = () => {
+      audioRecorderRef.current?.abort();
+      engineRef.current?.abort();
+    };
+    document.addEventListener("visibilitychange", releaseOnHide);
+    window.addEventListener("pagehide", onPageHide);
     return () => {
-      engine.abort();
+      document.removeEventListener("visibilitychange", releaseOnHide);
+      window.removeEventListener("pagehide", onPageHide);
+      engineRef.current?.abort();
       audioRecorderRef.current?.abort();
     };
   }, []);
+
+  async function ensureBrowserEngine(): Promise<BrowserSpeechEngine | null> {
+    if (engineRef.current) return engineRef.current;
+    const { BrowserSpeechEngine } = await import("@/lib/voice/engine");
+    const engine = new BrowserSpeechEngine();
+    engineRef.current = engine;
+    return engine;
+  }
+
+  async function ensureAudioRecorder(): Promise<ClipAudioRecorder> {
+    if (audioRecorderRef.current) return audioRecorderRef.current;
+    const { ClipAudioRecorder: Rec } = await import("@/lib/voice/audioRecorder");
+    const recorder = new Rec();
+    audioRecorderRef.current = recorder;
+    return recorder;
+  }
 
   const examples = useMemo(
     () => [
@@ -375,7 +420,10 @@ export default function Home() {
 
   function mapMicError(code: string) {
     if (code === "unsupported") return t(displayLangRef.current, "mic_unsupported");
-    if (code === "permission_denied") return t(displayLangRef.current, "mic_permission");
+    if (code === "permission_denied") {
+      setShowPermissionHelp(true);
+      return t(displayLangRef.current, "mic_permission");
+    }
     if (code === "network") return t(displayLangRef.current, "mic_network");
     if (code === "no_speech") return t(displayLangRef.current, "mic_no_speech");
     if (code === "audio_capture") return t(displayLangRef.current, "mic_audio_capture");
@@ -399,10 +447,10 @@ export default function Home() {
   }
 
   function resolveVoicePath(): VoicePath {
-    if (audioVoiceAvailable && audioConsent === true && isAudioRecordingSupported()) {
+    if (audioVoiceAvailable && audioConsent === true && audioRecordOk) {
       return "audio";
     }
-    if (engineRef.current?.isSupported()) return "browser";
+    if (browserSpeechOk) return "browser";
     return "none";
   }
 
@@ -416,61 +464,73 @@ export default function Home() {
   }
 
   function startBrowserMic(lang: Lang) {
-    const engine = engineRef.current;
     setMicMessage(null);
+    setShowPermissionHelp(false);
     setUsingAudioPath(false);
-    if (!engine?.isSupported()) {
-      setMicSupported(false);
-      return;
-    }
-    if (micStateRef.current === "listening" || engine.isListening()) {
-      engine.stop();
-      return;
-    }
-    setVoiceLang(lang);
-    voiceLangRef.current = lang;
-    setReadyToConfirm(true);
-    setTranscript("");
-    setDraft("");
-    liveTranscriptRef.current = "";
-    setUnclear([]);
-    setConversions([]);
-    setAskLanguage(false);
-    setShowSpeakAgain(false);
-    setMicState("listening");
-    engine.start(speechLangForUi(lang), {
-      onInterim: (text) => {
-        liveTranscriptRef.current = text;
-        setDraft(text);
-        setTranscript(text);
-        setMicState("listening");
-      },
-      onFinal: (text) => {
-        liveTranscriptRef.current = text;
-        setDraft(text);
-        setTranscript(text);
-      },
-      onError: (code) => {
-        const msg = mapMicError(code);
-        if (code === "aborted" || code === "no_speech") {
-          if (code === "aborted") setMicState("idle");
-          return;
+    void (async () => {
+      const engine = await ensureBrowserEngine();
+      if (!engine?.isSupported()) {
+        // Common on iPhone Safari — no error spam; typing or audio path instead.
+        if (audioVoiceAvailable && audioRecordOk) {
+          setShowAudioConsent(audioConsent === null);
+          if (audioConsent === true) startAudioMic();
+          else if (audioConsent === false) {
+            setMicMessage(t(displayLangRef.current, "mic_no_speech_engine"));
+          }
+        } else {
+          setMicMessage(t(displayLangRef.current, "mic_no_speech_engine"));
         }
-        setMicState("error");
-        if (msg) setMicMessage(msg);
-      },
-      onEnd: (hadText) => {
-        setMicState("processing");
-        const text = liveTranscriptRef.current.trim();
-        if (text) {
-          void applyParse(text, undefined, voiceLangRef.current);
-        } else if (!hadText) {
-          setMicMessage(t(displayLangRef.current, "mic_missed_hint"));
-          setShowSpeakAgain(true);
-        }
-        setMicState("idle");
-      },
-    });
+        return;
+      }
+      if (micStateRef.current === "listening" || engine.isListening()) {
+        engine.stop();
+        return;
+      }
+      setVoiceLang(lang);
+      voiceLangRef.current = lang;
+      setReadyToConfirm(true);
+      setTranscript("");
+      setDraft("");
+      liveTranscriptRef.current = "";
+      setUnclear([]);
+      setConversions([]);
+      setAskLanguage(false);
+      setShowSpeakAgain(false);
+      setMicState("listening");
+      engine.start(speechLangForUi(lang), {
+        onInterim: (text) => {
+          liveTranscriptRef.current = text;
+          setDraft(text);
+          setTranscript(text);
+          setMicState("listening");
+        },
+        onFinal: (text) => {
+          liveTranscriptRef.current = text;
+          setDraft(text);
+          setTranscript(text);
+        },
+        onError: (code) => {
+          const msg = mapMicError(code);
+          if (code === "aborted" || code === "no_speech") {
+            if (code === "aborted") setMicState("idle");
+            return;
+          }
+          setMicState("error");
+          if (msg) setMicMessage(msg);
+        },
+        onEnd: (hadText) => {
+          setMicState("processing");
+          const text = liveTranscriptRef.current.trim();
+          if (text) {
+            void applyParse(text, undefined, voiceLangRef.current);
+          } else if (!hadText) {
+            setMicMessage(t(displayLangRef.current, "mic_missed_hint"));
+            setShowSpeakAgain(true);
+          }
+          setMicState("idle");
+        },
+      });
+    })();
   }
 
   async function uploadAudioClip(blob: Blob, mimeType: string) {
@@ -509,21 +569,18 @@ export default function Home() {
       setMicMessage(t(displayLangRef.current, "voice_audio_busy_fallback"));
       setMicState("idle");
       setUsingAudioPath(false);
-      if (engineRef.current?.isSupported()) {
-        startBrowserMic(voiceLangRef.current);
-      }
+      if (browserSpeechOk) startBrowserMic(voiceLangRef.current);
     } catch {
       setMicMessage(t(displayLangRef.current, "voice_audio_busy_fallback"));
       setMicState("idle");
       setUsingAudioPath(false);
-      if (engineRef.current?.isSupported()) {
-        startBrowserMic(voiceLangRef.current);
-      }
+      if (browserSpeechOk) startBrowserMic(voiceLangRef.current);
     }
   }
 
   function startAudioMic() {
     setMicMessage(null);
+    setShowPermissionHelp(false);
     setUsingAudioPath(true);
     setShowAudioConsent(false);
     setReadyToConfirm(true);
@@ -536,40 +593,39 @@ export default function Home() {
     setShowSpeakAgain(false);
     setAudioLevel(0);
 
-    if (!audioRecorderRef.current) {
-      audioRecorderRef.current = new ClipAudioRecorder();
-    }
-    const recorder = audioRecorderRef.current;
-    if (recorder.isListening()) {
-      recorder.stop();
-      return;
-    }
-    setMicState("listening");
-    void recorder.start({
-      onLevel: (level) => setAudioLevel(level),
-      onError: (code) => {
-        setUsingAudioPath(false);
-        setMicState("error");
-        const msg = mapMicError(code);
-        if (msg) setMicMessage(msg);
-        if (engineRef.current?.isSupported()) {
-          setMicMessage(t(displayLangRef.current, "voice_audio_busy_fallback"));
-          setMicState("idle");
-          startBrowserMic(voiceLangRef.current);
-        }
-      },
-      onStop: (blob, mimeType) => {
-        setAudioLevel(0);
-        if (!blob.size) {
-          setMicMessage(t(displayLangRef.current, "mic_missed_hint"));
-          setShowSpeakAgain(true);
-          setMicState("idle");
+    void (async () => {
+      const recorder = await ensureAudioRecorder();
+      if (recorder.isListening()) {
+        recorder.stop();
+        return;
+      }
+      setMicState("listening");
+      await recorder.start({
+        onLevel: (level) => setAudioLevel(level),
+        onError: (code) => {
           setUsingAudioPath(false);
-          return;
-        }
-        void uploadAudioClip(blob, mimeType);
-      },
-    });
+          setMicState("error");
+          const msg = mapMicError(code);
+          if (msg) setMicMessage(msg);
+          if (browserSpeechOk) {
+            setMicMessage(t(displayLangRef.current, "voice_audio_busy_fallback"));
+            setMicState("idle");
+            startBrowserMic(voiceLangRef.current);
+          }
+        },
+        onStop: (blob, mimeType) => {
+          setAudioLevel(0);
+          if (!blob.size) {
+            setMicMessage(t(displayLangRef.current, "mic_missed_hint"));
+            setShowSpeakAgain(true);
+            setMicState("idle");
+            setUsingAudioPath(false);
+            return;
+          }
+          void uploadAudioClip(blob, mimeType);
+        },
+      });
+    })();
   }
 
   function startMic(lang: Lang) {
@@ -599,16 +655,17 @@ export default function Home() {
     }
 
     // Flag on + recording supported, but consent not yet decided
-    if (audioVoiceAvailable && isAudioRecordingSupported() && audioConsent === null) {
+    if (audioVoiceAvailable && audioRecordOk && audioConsent === null) {
       setShowAudioConsent(true);
       return;
     }
-    if (audioVoiceAvailable && isAudioRecordingSupported() && audioConsent === false) {
-      if (engine?.isSupported()) startBrowserMic(voiceLangRef.current);
-      else setMicSupported(false);
+    if (audioVoiceAvailable && audioRecordOk && audioConsent === false) {
+      if (browserSpeechOk) startBrowserMic(voiceLangRef.current);
+      else setMicMessage(t(displayLangRef.current, "mic_no_speech_engine"));
       return;
     }
-    setMicSupported(false);
+    // No speech recognition and no audio path — typing hint, not an error code.
+    setMicMessage(t(displayLangRef.current, "mic_no_speech_engine"));
   }
 
   function onAcceptAudioConsent() {
@@ -620,7 +677,8 @@ export default function Home() {
   function onDeclineAudioConsent() {
     storeAudioConsent(false);
     setShowAudioConsent(false);
-    if (engineRef.current?.isSupported()) startBrowserMic(voiceLangRef.current);
+    if (browserSpeechOk) startBrowserMic(voiceLangRef.current);
+    else setMicMessage(t(displayLangRef.current, "mic_no_speech_engine"));
   }
 
   const micLabel =
@@ -632,6 +690,15 @@ export default function Home() {
           ? t(displayLang, "mic_error")
           : t(displayLang, "mic_idle");
 
+  const micClass =
+    micState === "listening"
+      ? styles.micListening
+      : micState === "processing"
+        ? styles.micReading
+        : micState === "error"
+          ? styles.micError
+          : styles.micEnabled;
+
   const understoodEmpty = !idField && !odField && !widthField;
   const missingSlotLabels = [
     !idField ? t(displayLang, "label_id") : null,
@@ -640,7 +707,7 @@ export default function Home() {
   ].filter(Boolean) as string[];
 
   const audioPathActive =
-    usingAudioPath || (audioVoiceAvailable && audioConsent === true && isAudioRecordingSupported());
+    usingAudioPath || (audioVoiceAvailable && audioConsent === true && audioRecordOk);
 
   return (
     <div className={styles.page}>
@@ -669,41 +736,43 @@ export default function Home() {
       </header>
 
       <form className={styles.finder} onSubmit={onPrepare}>
-        <input
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder={t(displayLang, "finder_placeholder")}
-          aria-label={t(displayLang, "finder_placeholder")}
-        />
-        <div className={styles.actions}>
-          <button type="submit" className={styles.searchBtn}>
-            {t(displayLang, "search")}
-          </button>
+        <div className={styles.finderRow}>
+          <input
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder={t(displayLang, "finder_placeholder")}
+            aria-label={t(displayLang, "finder_placeholder")}
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="search"
+          />
           {micSupported ? (
             <button
               type="button"
-              className={styles.micEnabled}
+              className={micClass}
               onClick={onMic}
               aria-pressed={micState === "listening"}
+              aria-label={micLabel}
             >
               {micLabel}
             </button>
           ) : null}
-          {micState === "listening" && !usingAudioPath && (
-            <span className={styles.listeningLang}>
-              {t(displayLang, "mic_listening_in", {
-                lang: languageLabel(displayLang, voiceLang),
-              })}
-              {" · "}
-              {t(displayLang, "mic_silence_hint")}
-            </span>
-          )}
-          {micState === "listening" && usingAudioPath && (
-            <span className={styles.listeningLang}>
-              {t(displayLang, "voice_audio_listening_hint")}
-            </span>
-          )}
         </div>
+        <div className={styles.actions}>
+          <button type="submit" className={styles.searchBtn}>
+            {t(displayLang, "search")}
+          </button>
+        </div>
+        {micState !== "idle" && (
+          <p className={styles.micStateLabel} role="status">
+            {micState === "listening" && !usingAudioPath &&
+              `${t(displayLang, "mic_listening_in", { lang: languageLabel(displayLang, voiceLang) })} · ${t(displayLang, "mic_silence_hint")}`}
+            {micState === "listening" && usingAudioPath && t(displayLang, "voice_audio_listening_hint")}
+            {micState === "processing" && t(displayLang, "voice_audio_reading")}
+            {micState === "error" && t(displayLang, "mic_error")}
+          </p>
+        )}
         {micState === "listening" && usingAudioPath && (
           <div className={styles.levelMeter} aria-hidden="true">
             <div className={styles.levelFill} style={{ width: `${Math.round(audioLevel * 100)}%` }} />
@@ -722,7 +791,7 @@ export default function Home() {
             </div>
           </div>
         )}
-        {micSupported && micState !== "listening" && !audioPathActive && (
+        {micSupported && micState !== "listening" && !audioPathActive && browserSpeechOk && (
           <div className={styles.speakInRow}>
             <span className={styles.speakInLabel}>{t(displayLang, "speak_in")}</span>
             <div className={styles.langs} role="group" aria-label={t(displayLang, "speak_in")}>
@@ -744,6 +813,9 @@ export default function Home() {
         {!micSupported && <p className={styles.privacy}>{t(displayLang, "mic_type_hint")}</p>}
         <p className={styles.privacy}>{t(displayLang, "privacy_notice")}</p>
         {micMessage && <p className={styles.micMsg}>{micMessage}</p>}
+        {showPermissionHelp && (
+          <p className={styles.permissionHelp}>{t(displayLang, "mic_permission_help")}</p>
+        )}
       </form>
 
       <section className={styles.examples}>
@@ -776,6 +848,9 @@ export default function Home() {
                 void applyParse(e.target.value);
               }}
               rows={3}
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
             />
           </label>
 
@@ -951,14 +1026,16 @@ export default function Home() {
               </ul>
             </div>
           )}
-          <button
-            type="button"
-            className={styles.searchBtn}
-            onClick={onSearchConfirmed}
-            disabled={!sizesReady}
-          >
-            {t(displayLang, "search_sizes")}
-          </button>
+          <div className={styles.stickySearch}>
+            <button
+              type="button"
+              className={styles.searchBtn}
+              onClick={onSearchConfirmed}
+              disabled={!sizesReady}
+            >
+              {t(displayLang, "search_sizes")}
+            </button>
+          </div>
         </section>
       )}
 
@@ -978,18 +1055,19 @@ export default function Home() {
 
       {response?.type === "results" && (
         <section className={styles.results}>
-          <h2>
+          <p className={styles.stateLabel}>
             {response.state === "exact_dimensional_match" && t(displayLang, "state_exact")}
             {response.state === "verified_alternative" && t(displayLang, "state_verified")}
             {response.state === "candidate_for_review" && t(displayLang, "state_candidate")}
             {response.state === "no_confirmed_match" && t(displayLang, "state_none")}
-          </h2>
+          </p>
           {response.messages.map((m) => (
             <p key={m.key}>{translateMessage(displayLang, m)}</p>
           ))}
 
           {response.state === "no_confirmed_match" && (
             <div className={`${styles.card} ${styles.none}`}>
+              <p className={styles.stateLabel}>{t(displayLang, "state_none")}</p>
               <ul className={styles.actionsList}>
                 <li>{t(displayLang, "action_request_quote")}</li>
                 <li>{t(displayLang, "action_sourcing_request")}</li>
@@ -1007,8 +1085,13 @@ export default function Home() {
                 response.state === "verified_alternative" ? styles.verified : ""
               }`}
             >
-              {item.label_key === "result.not_confirmed_fit" && (
+              {response.state === "candidate_for_review" || item.label_key === "result.not_confirmed_fit" ? (
                 <p className={styles.danger}>{t(displayLang, "not_confirmed_fit")}</p>
+              ) : (
+                <p className={styles.stateLabel}>
+                  {response.state === "exact_dimensional_match" && t(displayLang, "state_exact")}
+                  {response.state === "verified_alternative" && t(displayLang, "state_verified")}
+                </p>
               )}
               <h3>{item.title}</h3>
               <p className={styles.dims}>

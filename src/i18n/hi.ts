@@ -18,6 +18,10 @@ export const hi: Dictionary = {
   mic_error: "माइक त्रुटि", // TODO_CONFIRM
   mic_unsupported: "इस ब्राउज़र में आवाज़ समर्थित नहीं है। कृपया आकार लिखें।", // TODO_CONFIRM
   mic_permission: "माइक्रोफ़ोन अनुमति नहीं मिली। कृपया आकार लिखें।", // TODO_CONFIRM
+  mic_permission_help:
+    "Android Chrome: एड्रेस बार में ताला आइकन → Permissions → Microphone → Allow, फिर रीलोड करें। iPhone Safari: Settings → Safari → Microphone (या साइट के AA मेनू → Website Settings) → Allow, फिर रीलोड करें। आप आकार लिख भी सकते हैं।", // TODO_CONFIRM
+  mic_no_speech_engine:
+    "इस ब्राउज़र में आवाज़ सुनना उपलब्ध नहीं है। कृपया बॉक्स में आकार लिखें।", // TODO_CONFIRM
   mic_network: "स्पीच पहचान में नेटवर्क त्रुटि। कृपया आकार लिखें।", // TODO_CONFIRM
   mic_no_speech: "आवाज़ नहीं सुनी गई। फिर कोशिश करें या लिखें।", // TODO_CONFIRM
   mic_audio_capture: "माइक्रोफ़ोन नहीं मिला। कृपया आकार लिखें।", // TODO_CONFIRM
