@@ -364,11 +364,7 @@ export class BrowserSpeechEngine implements VoiceEngine {
   }
 }
 
-export function speechLangForUi(lang: "en" | "hi" | "mr"): string {
-  if (lang === "hi") return "hi-IN";
-  if (lang === "mr") return "mr-IN";
-  return "en-IN";
-}
+export { speechLangForUi } from "@/lib/voice/langs";
 
 function pickFinalAlternative(alts: string[]): string {
   if (alts.length === 0) return "";

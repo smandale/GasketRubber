@@ -1,7 +1,16 @@
 /**
  * Browser MediaRecorder helper for tester Gemini audio path (TC-21).
- * Client-only. Does not upload by itself.
+ * Client-only. Start only after a user tap (iPhone Safari requires that).
+ * Lazy-load this module from the buyer page — do not static-import the class.
  */
+
+import { pickRecorderMimeType } from "@/lib/voice/capabilities";
+
+export {
+  isAudioRecordingSupported,
+  isBrowserSpeechSupported,
+  pickRecorderMimeType,
+} from "@/lib/voice/capabilities";
 
 export const AUDIO_RECORD_MAX_MS = 20_000;
 export const AUDIO_SILENCE_AFTER_SPEECH_MS = 2_000;
@@ -11,25 +20,6 @@ export type AudioRecorderHandlers = {
   onStop?: (blob: Blob, mimeType: string) => void;
   onError?: (code: "unsupported" | "permission_denied" | "unknown") => void;
 };
-
-function pickMimeType(): string | null {
-  if (typeof MediaRecorder === "undefined") return null;
-  const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"];
-  for (const mime of candidates) {
-    if (MediaRecorder.isTypeSupported(mime)) return mime;
-  }
-  return "";
-}
-
-export function isAudioRecordingSupported(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    typeof navigator !== "undefined" &&
-    !!navigator.mediaDevices?.getUserMedia &&
-    typeof MediaRecorder !== "undefined" &&
-    pickMimeType() !== null
-  );
-}
 
 export class ClipAudioRecorder {
   private mediaStream: MediaStream | null = null;
@@ -59,7 +49,7 @@ export class ClipAudioRecorder {
     this.silenceStartedAt = null;
     this.stopped = false;
 
-    const mime = pickMimeType();
+    const mime = pickRecorderMimeType();
     if (mime === null) {
       handlers.onError?.("unsupported");
       return;
@@ -90,18 +80,19 @@ export class ClipAudioRecorder {
       const blob = new Blob(this.chunks, { type: this.mimeType });
       this.cleanupMedia();
       this.listening = false;
-      if (!this.stopped) {
-        // unexpected stop
-      }
       handlers.onStop?.(blob, this.mimeType);
     };
 
+    // AudioContext only after user tap (this start() is always tap-driven).
     try {
       const Ctx =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (Ctx) {
         this.audioContext = new Ctx();
+        if (this.audioContext.state === "suspended") {
+          await this.audioContext.resume().catch(() => undefined);
+        }
         this.analyser = this.audioContext.createAnalyser();
         this.analyser.fftSize = 2048;
         this.sourceNode = this.audioContext.createMediaStreamSource(stream);
@@ -140,7 +131,8 @@ export class ClipAudioRecorder {
     }
   }
 
-  abort(): void {
+  /** Stop listening but keep any partial text already shown by the caller. */
+  release(): void {
     this.stopped = true;
     if (this.maxTimer) clearTimeout(this.maxTimer);
     this.maxTimer = null;
@@ -156,6 +148,10 @@ export class ClipAudioRecorder {
     }
     this.cleanupMedia();
     this.listening = false;
+  }
+
+  abort(): void {
+    this.release();
   }
 
   private tickLevel() {

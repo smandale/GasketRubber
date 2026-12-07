@@ -12,7 +12,10 @@ const enSrc = readFileSync(resolve(__dirname, "../i18n/en.ts"), "utf8");
 describe("buyer page voice UX", () => {
   it("does not import Shruti or createVoiceEngine progress path", () => {
     expect(pageSrc).not.toMatch(/shrutiEngine|PreferShruti|createVoiceEngine|shruti_loading|shruti_notice/i);
-    expect(pageSrc).toContain("BrowserSpeechEngine");
+    // Voice engines load only after mic tap
+    expect(pageSrc).toContain('import("@/lib/voice/engine")');
+    expect(pageSrc).toContain('import("@/lib/voice/audioRecorder")');
+    expect(pageSrc).not.toMatch(/^import \{[^}]*BrowserSpeechEngine/m);
     for (const model of SHRUTI_MODELS) {
       expect(pageSrc).not.toContain(model.url);
     }
@@ -84,8 +87,9 @@ describe("buyer page voice UX", () => {
     expect(enSrc).toContain("Voice reading is busy. Switching to the browser mic.");
     expect(pageSrc).toContain("/api/voice-config");
     expect(pageSrc).toContain("/api/transcribe");
-    expect(pageSrc).toContain("ClipAudioRecorder");
+    expect(pageSrc).toContain("ensureAudioRecorder");
     expect(pageSrc).toContain("VOICE_AUDIO_CONSENT_KEY");
+    expect(pageSrc).toContain("mic_permission_help");
     expect(pageSrc).not.toMatch(/gemini_http_|GEMINI_API_KEY|VOICE_AUDIO_ENABLED/);
   });
 
