@@ -27,6 +27,20 @@ Reviewer: narasimha. Plan and config only — no app code, no cloud API calls.
 | IR-16 | Free-tier data may train Google products — minimize payload; India-only note | Medium | OPEN-QUESTIONS TC-19; EU/UK/CH need paid plan before enable |
 | IR-17 | TC-20 correction logging must stay off until consent + owner approval | High | No storage of original/parsed/corrected triples yet |
 
+## Gemini audio transcription (TC-21) — narasimha
+
+| ID | Finding | Severity | Notes |
+| --- | --- | --- | --- |
+| IR-18 | Audio must stay in request memory only — no disk, DB, object storage, or logs of the clip | Critical | `/api/transcribe` + `transcribeAudio.ts`; static tests assert no write paths |
+| IR-19 | Do not log raw transcripts from audio (or keys) | High | Response returns `{ transcript, detectedLanguage }` only; no server logging of transcript |
+| IR-20 | Consent notice required before first upload; yes/no only in localStorage | High | Buyer UI; Hindi/Marathi copy TODO_CONFIRM; Production flag off |
+| IR-21 | Voice is personal data — India’s data protection law (DPDP) applies; owner should confirm requirements with a lawyer before real-buyer use (TC-22) | High | Free tier may use data to improve Google products; paid tier + updated consent needed for buyers |
+| IR-22 | Upload abuse: max 1 MB and ~20 s; allow only `audio/webm`, `audio/mp4`, `audio/ogg` | High | Rejected before Gemini call |
+| IR-23 | Rate limit 10 requests / 10 minutes / IP + `VOICE_AUDIO_ENABLED` kill switch | High | `audioRateLimit.ts`; default off |
+| IR-24 | Prompt injection via spoken text: transcript still goes through rules normalizer + optional text Gemini with S6 guards; matcher never takes model match states | High | Same pipeline as typed text; no product invention |
+| IR-25 | Cross-site write refusal on `Sec-Fetch-Site` for state-changing audio upload | Medium | Same pattern as `/api/parse` |
+| IR-26 | Visible INTERNAL TEST banner while audio path is active | Medium | Prevents mistaking tester path for production buyer UX |
+
 ## Verdict
 
-Phase 0 infra docs are acceptable to proceed with owner-run setup **after** T-010 / T-011 complete, provided service-role key and RLS rules above are followed. Gemini fallback may ship behind the kill switch after gold wrong-number rate is 0 and the owner enables env vars.
+Phase 0 infra docs are acceptable to proceed with owner-run setup **after** T-010 / T-011 complete, provided service-role key and RLS rules above are followed. Gemini text fallback may ship behind the kill switch after gold wrong-number rate is 0 and the owner enables env vars. Gemini **audio** may be enabled on Preview only for owner/testers (TC-21); Production stays off until TC-22.

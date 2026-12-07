@@ -9,13 +9,13 @@ Facts for Phase 3; no paid signup in this phase.
 - **AI4Bharat IndicWhisper / IndicConformer** (MIT): free software; needs a server with real compute. Not free to host without owner-approved infrastructure.
 - **Sarvam AI**: ₹100 free credit, then about ₹0.49/minute; needs an account → owner approval required (TC-08 / commercial controls).
 
-**Current policy (TC-08 / TC-18):** buyer page uses **browser speech only**. Shruti stays on the internal lab page `/lab/voice` until a Marathi accuracy test passes and the owner approves it. No progress or model download is shown to buyers. No paid service approved.
+**Current policy (TC-08 / TC-18 / TC-21):** buyers default to **browser speech** (or typing). **Gemini audio transcription** is behind `VOICE_AUDIO_ENABLED` for owner/testers only (Production false). Shruti stays on `/lab/voice` until a Marathi accuracy test passes and the owner approves it. No progress or model download is shown to buyers. Paid Gemini audio for real buyers needs TC-22 approval.
 
 ## Language selection (honest limits)
 
 The free browser SpeechRecognition engine **cannot detect the spoken language automatically**. The recognizer language (`en-IN` / `hi-IN` / `mr-IN`) is chosen from the page label (or the buyer’s **Speak in** override / last language that produced three valid sizes). If the buyer speaks Marathi while the engine is set to English, words are often misheard (for example “seal” → “Seth”) and listening may look wrong.
 
-Automatic spoken-language detection needs a **paid or heavy** engine (for example Sarvam or Whisper). That needs the **owner’s approval** before any integration.
+The flagged Gemini audio path uses Google’s transcription model with **automatic language detection** and a custom vocabulary (`src/data/voice-vocabulary.json`, ≤1000 phrases). Free-tier audio may be used to improve Google products — tester consent is required; real-buyer use waits on TC-22 (paid tier + updated notice). Other automatic-detection engines (Sarvam, Whisper, etc.) still need separate owner approval.
 
 ## Shruti sources and licence
 

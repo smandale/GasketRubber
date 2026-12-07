@@ -69,6 +69,24 @@ The site works with the fallback **off** (default). Do this yourself; never past
 6. After enabling, run the gold eval yourself: `npx tsx scripts/eval-gold.ts` (reads env; never prints the key). Review `docs/qa/gold-results.md`. Wrong-number rate must be 0 before accepting the fallback.
 7. Geography: free tier is for the India launch only — see `docs/infra/OPEN-QUESTIONS.md` (EU/UK/CH restriction).
 
+## c3. Gemini audio transcription for testers (TC-21) — owner only
+
+Audio voice is **off by default**. Production must stay disabled until TC-22 (paid tier) is approved. Do this yourself; never paste keys into chat.
+
+1. Reuse `GEMINI_API_KEY` from Google AI Studio (free tier for tester use only).
+2. Set `GEMINI_TRANSCRIBE_MODEL` to the current audio transcription model id from [Google’s audio transcription docs](https://ai.google.dev/gemini-api/docs/speech-to-text) (for example the documented `gemini-3.5-transcribe` id — confirm on the live docs before setting).
+3. Locally in `.env.local` (values never committed):
+   - `GEMINI_TRANSCRIBE_MODEL=`
+   - `VOICE_AUDIO_ENABLED=true` only while you and partners are testing
+4. In Vercel → **Settings → Environment Variables**:
+   - Add `GEMINI_TRANSCRIBE_MODEL` for **Preview** (and optionally Development).
+   - Set `VOICE_AUDIO_ENABLED=true` on **Preview only**.
+   - **Production** must keep `VOICE_AUDIO_ENABLED` unset or `false`.
+   - Server-only: **no** `NEXT_PUBLIC_` prefix.
+5. Confirm `/api/voice-config` returns `{ "audioVoice": false }` when the flag is unset, and `true` only on Preview after you set it.
+6. Fill `docs/qa/audio-manual-test.md` yourself. Do not invent results.
+7. TC-22: before real buyers use voice clips, switch to the **paid** Gemini tier (data not used to improve Google products) and update the consent notice — needs your explicit approval.
+
 ## d. Supabase checks
 
 1. Confirm project `rhxibmofvsdabqsycmtc` is in **Mumbai**.
