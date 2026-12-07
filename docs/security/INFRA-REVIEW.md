@@ -15,6 +15,18 @@ Reviewer: narasimha. Plan and config only — no app code, no cloud API calls.
 | IR-09 | Audit trail required for admin and catalogue edits | Medium | Schema and admin design in later phases |
 | IR-10 | OTP or equivalent login; minimize personal data in enquiries | Medium | Align with security laws when auth ships |
 
+## Gemini free-tier fallback (TC-19) — narasimha
+
+| ID | Finding | Severity | Notes |
+| --- | --- | --- | --- |
+| IR-11 | Personal-data stripping before send (emails, phones, digit runs >5) | High | `src/lib/llm/sanitize.ts`; only cleaned sentence is sent |
+| IR-12 | Prompt injection: buyer text must not force fake products, links, or match states (S6) | Critical | System instruction forbids product ids/links; matcher still catalogue-only; AI sizes validated as traceable |
+| IR-13 | Invented sizes rejected in code (traceable to digits or `number-words.json`; 0 < mm ≤ 1000) | Critical | `validateAiPayload` / `sanitizeAiValue`; AI never writes match state |
+| IR-14 | `GEMINI_API_KEY` server-only; never `NEXT_PUBLIC_`; never logged | Critical | `.env.example` + Vercel server env; extract not imported by client |
+| IR-15 | Rate limit ~20 calls / 10 min / IP + `LLM_FALLBACK_ENABLED` kill switch | High | `rateLimit.ts`; default off when flag unset |
+| IR-16 | Free-tier data may train Google products — minimize payload; India-only note | Medium | OPEN-QUESTIONS TC-19; EU/UK/CH need paid plan before enable |
+| IR-17 | TC-20 correction logging must stay off until consent + owner approval | High | No storage of original/parsed/corrected triples yet |
+
 ## Verdict
 
-Phase 0 infra docs are acceptable to proceed with owner-run setup **after** T-010 / T-011 complete, provided service-role key and RLS rules above are followed. No app code reviewed yet.
+Phase 0 infra docs are acceptable to proceed with owner-run setup **after** T-010 / T-011 complete, provided service-role key and RLS rules above are followed. Gemini fallback may ship behind the kill switch after gold wrong-number rate is 0 and the owner enables env vars.

@@ -48,10 +48,26 @@ Confirm the remote before the first push. Do not force-push over unknown history
 
 1. Open the Vercel project → **Settings → Environment Variables**.
 2. Add names from `.env.example` only; paste values yourself from Supabase / providers.
-3. Required names: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `LLM_API_KEY`, `STT_API_KEY`, `PAYMENT_WEBHOOK_SECRET`.
+3. Required names: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `PAYMENT_WEBHOOK_SECRET`.
 4. Mark `SUPABASE_SERVICE_ROLE_KEY` as server-only (Production / Preview / Development as needed; never expose to the browser).
 5. Never put the service-role key in any `NEXT_PUBLIC_*` variable.
-6. Leave provider keys empty until TC-08 is decided; do not invent values.
+6. Leave provider keys empty until you enable a feature; do not invent values.
+
+## c2. Gemini free-tier fallback (TC-19) — owner only
+
+The site works with the fallback **off** (default). Do this yourself; never paste keys into chat.
+
+1. Open [Google AI Studio](https://aistudio.google.com/) and create an API key for the **free tier**.
+2. Pick a current free-tier Flash or Flash-Lite model id from Google's pricing / model list (for example a Flash-Lite id). Do not rely on hard-coded names in app code — set `GEMINI_MODEL` yourself.
+3. Locally, put these names in `.env.local` (values never committed):
+   - `GEMINI_API_KEY`
+   - `GEMINI_MODEL`
+   - `LLM_FALLBACK_ENABLED=true` only when you want the fallback on
+4. In Vercel → **Settings → Environment Variables**, add the same three names for **Preview** and **Production**.
+   - Server-only: **no** `NEXT_PUBLIC_` prefix.
+5. Kill switch: set `LLM_FALLBACK_ENABLED` to anything other than `true` (or remove it) to disable calls immediately.
+6. After enabling, run the gold eval yourself: `npx tsx scripts/eval-gold.ts` (reads env; never prints the key). Review `docs/qa/gold-results.md`. Wrong-number rate must be 0 before accepting the fallback.
+7. Geography: free tier is for the India launch only — see `docs/infra/OPEN-QUESTIONS.md` (EU/UK/CH restriction).
 
 ## d. Supabase checks
 

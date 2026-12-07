@@ -37,3 +37,6 @@ Real-voice accuracy remains **UNVERIFIED** until `docs/qa/shruti-accuracy.md` is
 | Page-label language ≠ input language | PASS | |
 | Filler Marathi/Hindi sentences: find size run first | PASS | `ani`/`आणि` only sep between numbers; ignored words grey |
 | `ignored-words.json` | PASS | TODO_CONFIRM native review |
+| Gemini free-tier fallback (TC-19) | UNVERIFIED | Off by default; unit tests mocked; gold-results empty until owner runs `scripts/eval-gold.ts` |
+| AI never invents sizes / products (S4/S6) | PASS (unit) | Traceability + range checks; matcher unchanged |
+| Buyer UI: AI-assisted confirm / no provider names | PASS | `buyer-voice.test.ts` |
