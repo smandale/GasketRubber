@@ -77,3 +77,40 @@
   margin: 0 0 0.5rem;
   font-size: 1.15rem;
 }
+
+.timeline {
+  margin: 0.75rem 0 1.5rem;
+  padding: 0.75rem;
+  max-height: 18rem;
+  overflow: auto;
+  background: #f4f7f5;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.78rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.lang,
+.langActive {
+  border: 1px solid var(--border);
+  background: #fff;
+  border-radius: 6px;
+  padding: 0.25rem 0.55rem;
+  margin-right: 0.25rem;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.langActive {
+  border-color: var(--ink);
+  background: #e8efe9;
+}
+
+.lang:disabled,
+.langActive:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

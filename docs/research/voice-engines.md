@@ -4,12 +4,18 @@ Facts for Phase 3; no paid signup in this phase.
 
 ## Engines
 
-- **Browser SpeechRecognition** (Chrome, Edge, recent Safari): free, no API key; `en-IN`, `hi-IN`, `mr-IN`. Audio is sent to Google or Microsoft over the internet. No Firefox. Brave often fails. Kept as **fallback** when on-device Shruti cannot load.
+- **Browser SpeechRecognition** (Chrome, Edge, recent Safari): free, no API key; `en-IN`, `hi-IN`, `mr-IN`. Audio is sent to Google or Microsoft over the internet. No Firefox. Brave often fails. Kept as **buyer mic** and lab timeline diagnostics.
 - **Shruti** (udgamlabs, Apache-2.0): free; ~29.5 MB Hindi (`shruti.cact`) + ~29.7 MB Marathi (`shruti-marathi.cact`); runs offline in the browser after first download. Audio never leaves the device on this path. Published accuracy is the project’s own; we must test ourselves before trusting it (**under test**).
 - **AI4Bharat IndicWhisper / IndicConformer** (MIT): free software; needs a server with real compute. Not free to host without owner-approved infrastructure.
 - **Sarvam AI**: ₹100 free credit, then about ₹0.49/minute; needs an account → owner approval required (TC-08 / commercial controls).
 
 **Current policy (TC-08 / TC-18):** buyer page uses **browser speech only**. Shruti stays on the internal lab page `/lab/voice` until a Marathi accuracy test passes and the owner approves it. No progress or model download is shown to buyers. No paid service approved.
+
+## Language selection (honest limits)
+
+The free browser SpeechRecognition engine **cannot detect the spoken language automatically**. The recognizer language (`en-IN` / `hi-IN` / `mr-IN`) is chosen from the page label (or the buyer’s **Speak in** override / last language that produced three valid sizes). If the buyer speaks Marathi while the engine is set to English, words are often misheard (for example “seal” → “Seth”) and listening may look wrong.
+
+Automatic spoken-language detection needs a **paid or heavy** engine (for example Sarvam or Whisper). That needs the **owner’s approval** before any integration.
 
 ## Shruti sources and licence
 
@@ -34,7 +40,9 @@ Models download once from Hugging Face into Cache Storage (`gasket-shruti-v1`), 
 
 ## Runtime behaviour in this app
 
-1. Prefer Shruti: record on-device → run Hindi and Marathi models on the same clip → pick transcript via `detectLanguage` marker scores.
-2. If Shruti is unsupported, too slow, or fails checksum/load → **BrowserSpeechEngine** fallback (vendor cloud STT).
-3. Keep 3 s silence stop, 20 s max, and Stop button.
-4. Never send mic audio to our server on the Shruti path.
+1. Buyer mic: **BrowserSpeechEngine** with continuous listening, **5 s** silence stop (reset on `speechstart` / `soundstart` / every `result`), **30 s** max, Stop button, and auto-restart on browser `onend` until those limits or a fatal error.
+2. Transcript is built from result segments by index (finals + current interim); restarts append without duplicating earlier text.
+3. Recognition language follows page labels (`en`→`en-IN`, `hi`→`hi-IN`, `mr`→`mr-IN`), with Speak-in override and persistence after three valid sizes.
+4. Prefer Shruti on `/lab/voice` only after Load; if Shruti fails → browser path for lab compare.
+5. Lab `/lab/voice` also records a **browser event timeline** (Copy timeline; not stored).
+6. Never send mic audio to our server on the Shruti path.

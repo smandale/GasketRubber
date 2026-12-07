@@ -54,6 +54,17 @@ describe("buyer page voice UX", () => {
     expect(pageSrc).toContain("startMic");
   });
 
+  it("Speak in selector overrides page-label recognition language", () => {
+    expect(enSrc).toContain("Speak in:");
+    expect(enSrc).toContain("Choose मराठी or हिंदी before speaking Hindi or Marathi.");
+    expect(enSrc).toContain("Stops after 5 seconds of silence");
+    expect(pageSrc).toContain("speak_in");
+    expect(pageSrc).toContain("chooseSpeakIn");
+    expect(pageSrc).toContain("mic_lang_hint");
+    expect(pageSrc).toContain("speechLangForUi");
+    expect(pageSrc).toContain("voiceLangPinned");
+  });
+
   it("UI shows which-dimension ask and size slot sources after failed/partial parse", () => {
     expect(enSrc).toContain("Which dimension is {value}: ID, OD, or width?");
     expect(enSrc).toContain("from order, please confirm");

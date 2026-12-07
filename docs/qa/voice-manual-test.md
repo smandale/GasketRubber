@@ -50,8 +50,8 @@ Privacy: speech goes to the browser vendor. Do not say private information.
 | 42 | EN | 5000 by 55 by 7 → ID empty, OD 55, width 7; unclear note for 5000; Search disabled | | | | | | |
 | 43 | EN | With empty ID/OD/width, confirm **Search these sizes** is disabled | | | | | | |
 | 44 | EN | Ask/missing UI shows ID, OD, Width — never `id_mm` / `od_mm` / `width_mm` | | | | | | |
-| 45 | EN | Continuous: pause ~1s mid-sentence — must NOT stop; silence ~3s after last word — must stop | | | | | | |
-| 46 | EN | Listening label shows “Listening in English” and “Stops after 3 seconds of silence” | | | | | | |
+| 45 | EN | Continuous: pause ~1s mid-sentence — must NOT stop; silence ~5s after last word — must stop | | | | | | |
+| 46 | EN | Listening label shows “Listening in English” and “Stops after 5 seconds of silence”; Speak in selector visible before mic | | | | | | |
 | 47 | MR | मला oil seal पस्तीस बाय पंचावन्न बाय सात — if STT mishears, ID/OD stay empty (not shifted); Width may be 7; unclear words shown; Speak again in: buttons | | | | | | |
 | 48 | EN | Paste transcript `मला oil sell बसतेस बाहेर पचवत बाहेर सात` → ID —, OD —, Width 7; unclear बसतेस, पचवत | | | | | | |
 | 49 | EN | Tip under mic visible; no Shruti / model download text on buyer page | | | | | | |
@@ -94,4 +94,16 @@ Privacy: speech goes to the browser vendor. Do not say private information.
 | T18 | mala oil seal hawe ahet ani 35 by 55 | 35/55; width —; ani ignored |
 | T19 | oil seal 35 by sevn | ID 35; OD unknown; sevn red not-understood |
 
-Notes for testers: after speaking, edit transcript/fields if needed, then press **Search these sizes** (enabled only when ID, OD, and width are all valid). Mark Correct only if final confirmed sizes match the intended mm values. Page-label language does not limit what you can speak; use **Speak again in** if recognition language was wrong. Hindi/Marathi number spellings: see `docs/research/number-words.md` (**TODO_CONFIRM**).
+## Page-label × recognition language (fill results)
+
+Say: **mala oil seal hawe ahet ani size ahe 35 by 55 by 7**
+
+| # | Page label | Recognition language (Speak in) | Heard transcript | ID | OD | Width | Correct? (Y/N) | Device |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| L1 | English | en-IN | | | | | | |
+| L2 | हिंदी | hi-IN | | | | | | |
+| L3 | मराठी | mr-IN | | | | | | |
+
+Also use `/lab/voice` browser timeline + **Copy timeline** if listening ends early; paste the timeline to the owner (not stored).
+
+Notes for testers: after speaking, edit transcript/fields if needed, then press **Search these sizes** (enabled only when ID, OD, and width are all valid). Mark Correct only if final confirmed sizes match the intended mm values. Choose **Speak in** (or page labels) so recognition language matches what you will speak; use **Speak again in** after a failed read. Hindi/Marathi number spellings: see `docs/research/number-words.md` (**TODO_CONFIRM**).

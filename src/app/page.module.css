@@ -124,6 +124,19 @@
   align-self: center;
 }
 
+.speakInRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.65rem;
+  margin: 0.35rem 0 0;
+}
+
+.speakInLabel {
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+
 .privacy {
   margin: 0;
   font-size: 0.8rem;

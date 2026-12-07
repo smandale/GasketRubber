@@ -9,10 +9,21 @@
 | Slot positions do not shift on unclear STT | PASS | `normalize.test.ts` |
 | Speech alternatives: prefer 3 valid slots | PASS | `normalize.test.ts`, `engine.test.ts` |
 | Unclear words + Speak again copy | PASS | `buyer-voice.test.ts` |
+| 5 s silence / 30 s max / multi-restart / segment transcript | PASS | `engine.test.ts` |
+| Mic language follows page label; Speak in overrides | PASS | `speechLangForUi`, buyer Speak-in UI |
+| Lab browser event timeline + Copy timeline | PASS | `/lab/voice` only |
 | Typed search without models loaded | PASS | |
 | Lab models load only after button | PASS | `lab-voice.test.ts` |
 | `/lab` noindex + excluded from sitemap | PASS | |
 | `npm test` / `npm run build` | PASS | Local run |
+
+## Listening / language bug (early stop)
+
+| Item | Status | Notes |
+| --- | --- | --- |
+| Silence activity reset (`speechstart` / `soundstart` / results) | PASS (unit) | Real-voice timeline still owner-filled |
+| Auto-restart on `onend` until silence/max/Stop/fatal | PASS (unit) | |
+| Manual phrase across EN/HI/MR page labels | UNVERIFIED | `docs/qa/voice-manual-test.md` L1–L3 empty for owner |
 
 ## Shruti (lab): UNVERIFIED
 

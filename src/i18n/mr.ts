@@ -11,7 +11,9 @@ export const mr: Dictionary = {
   mic_stop: "थांबा", // TODO_CONFIRM
   mic_listening: "ऐकत आहे…", // TODO_CONFIRM
   mic_listening_in: "{lang} मध्ये ऐकत आहे", // TODO_CONFIRM
-  mic_silence_hint: "३ सेकंदांच्या शांततेनंतर थांबते", // TODO_CONFIRM
+  mic_silence_hint: "५ सेकंदांच्या शांततेनंतर थांबते", // TODO_CONFIRM
+  speak_in: "बोला:", // TODO_CONFIRM
+  mic_lang_hint: "हिंदी किंवा मराठी बोलण्यापूर्वी मराठी किंवा हिंदी निवडा.", // TODO_CONFIRM
   mic_processing: "प्रक्रिया सुरू…", // TODO_CONFIRM
   mic_error: "माइक त्रुटी", // TODO_CONFIRM
   mic_unsupported: "या ब्राउझरमध्ये आवाज समर्थित नाही. कृपया आकार लिहा.", // TODO_CONFIRM

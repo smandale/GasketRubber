@@ -10,6 +10,12 @@ export type VoiceEngineErrorCode =
   | "aborted"
   | "unknown";
 
+export type EngineTimelineEvent = {
+  t_ms: number;
+  type: string;
+  detail?: string;
+};
+
 export type VoiceEngineHandlers = {
   onInterim?: (text: string) => void;
   onFinal?: (text: string) => void;
@@ -19,6 +25,8 @@ export type VoiceEngineHandlers = {
   onEnd?: (hadText: boolean) => void;
   /** Model download progress (bytes). Used by on-device Shruti lab only. */
   onProgress?: (loaded: number, total: number) => void;
+  /** Lab diagnostics: SpeechRecognition + engine lifecycle events. */
+  onTimeline?: (event: EngineTimelineEvent) => void;
 };
 
 export interface VoiceEngine {
@@ -41,9 +49,16 @@ type BrowserRecognition = {
   onerror: ((event: { error: string }) => void) | null;
   onend: (() => void) | null;
   onnomatch: (() => void) | null;
+  onaudiostart: (() => void) | null;
+  onsoundstart: (() => void) | null;
+  onspeechstart: (() => void) | null;
+  onspeechend: (() => void) | null;
+  onsoundend: (() => void) | null;
+  onaudioend: (() => void) | null;
+  onstart: (() => void) | null;
 };
 
-type SpeechRecognitionAlternativeLike = { transcript: string };
+type SpeechRecognitionAlternativeLike = { transcript: string; confidence?: number };
 
 type SpeechRecognitionEventLike = {
   resultIndex: number;
@@ -53,6 +68,9 @@ type SpeechRecognitionEventLike = {
     [index: number]: SpeechRecognitionAlternativeLike | undefined;
   }>;
 };
+
+const SILENCE_MS = 5_000;
+const MAX_MS = 30_000;
 
 function getRecognitionConstructor(): (new () => BrowserRecognition) | null {
   if (typeof window === "undefined") return null;
@@ -68,15 +86,19 @@ export class BrowserSpeechEngine implements VoiceEngine {
   private listening = false;
   private userStopped = false;
   private hadText = false;
-  private restartUsed = false;
   private langCode = "en-IN";
   private handlers: VoiceEngineHandlers | null = null;
+  /** Final transcript segments in order (never replaced wholesale). */
   private finals: string[] = [];
+  /** Absolute index offset so a new recognition session appends after prior finals. */
   private resultOffset = 0;
+  private currentInterim = "";
   private silenceTimer: ReturnType<typeof setTimeout> | null = null;
   private maxTimer: ReturnType<typeof setTimeout> | null = null;
   private stopFallbackTimer: ReturnType<typeof setTimeout> | null = null;
   private ending = false;
+  private fatal = false;
+  private startedAt = 0;
 
   isSupported(): boolean {
     return getRecognitionConstructor() !== null;
@@ -91,12 +113,35 @@ export class BrowserSpeechEngine implements VoiceEngine {
     this.handlers = handlers;
     this.langCode = langCode;
     this.userStopped = false;
-    this.restartUsed = false;
     this.hadText = false;
     this.finals = [];
     this.resultOffset = 0;
+    this.currentInterim = "";
     this.ending = false;
+    this.fatal = false;
+    this.startedAt = Date.now();
+    this.emit("engine_start", `lang=${langCode}`);
     this.beginSession(handlers, langCode);
+  }
+
+  private emit(type: string, detail?: string) {
+    const t_ms = this.startedAt ? Date.now() - this.startedAt : 0;
+    this.handlers?.onTimeline?.({ t_ms, type, detail });
+  }
+
+  private liveText(): string {
+    const finalText = this.finals.filter(Boolean).join(" ").trim();
+    return [finalText, this.currentInterim].filter(Boolean).join(" ").trim();
+  }
+
+  private publishLive() {
+    const live = this.liveText();
+    if (live) {
+      this.hadText = true;
+      this.handlers?.onInterim?.(live);
+    }
+    const finalText = this.finals.filter(Boolean).join(" ").trim();
+    if (finalText) this.handlers?.onFinal?.(finalText);
   }
 
   private beginSession(handlers: VoiceEngineHandlers, langCode: string): void {
@@ -113,44 +158,56 @@ export class BrowserSpeechEngine implements VoiceEngine {
     recognition.interimResults = true;
     recognition.maxAlternatives = 5;
 
+    recognition.onstart = () => this.emit("start");
+    recognition.onaudiostart = () => this.emit("audiostart");
+    recognition.onsoundstart = () => {
+      this.emit("soundstart");
+      this.resetSilenceTimer();
+    };
+    recognition.onspeechstart = () => {
+      this.emit("speechstart");
+      this.resetSilenceTimer();
+    };
+    recognition.onspeechend = () => this.emit("speechend");
+    recognition.onsoundend = () => this.emit("soundend");
+    recognition.onaudioend = () => this.emit("audioend");
+
     recognition.onresult = (event) => {
+      this.resetSilenceTimer();
       let interim = "";
-      let lastAlts: string[] = [];
       for (let i = event.resultIndex; i < event.results.length; i += 1) {
         const result = event.results[i];
         if (!result) continue;
         const slot = this.resultOffset + i;
+        const top = result[0];
+        const conf = typeof top?.confidence === "number" ? top.confidence : undefined;
+        const alts: string[] = [];
+        const altCount = Math.max(1, Math.min(Number(result.length) || 1, 5));
+        for (let a = 0; a < altCount; a += 1) {
+          const t = result[a]?.transcript?.trim();
+          if (t) alts.push(t);
+        }
+        this.emit(
+          "result",
+          `index=${i} abs=${slot} isFinal=${result.isFinal} text=${JSON.stringify(alts[0] ?? "")} confidence=${conf ?? "n/a"}`,
+        );
         if (result.isFinal) {
-          const alts: string[] = [];
-          const altCount = Math.max(1, Math.min(Number(result.length) || 1, 5));
-          for (let a = 0; a < altCount; a += 1) {
-            const t = result[a]?.transcript?.trim();
-            if (t) alts.push(t);
-          }
-          lastAlts = alts;
-          // Defer pickBestTranscript import via dynamic to keep engine free of heavy deps at module init
           const picked = pickFinalAlternative(alts);
+          // Keep earlier absolute finals; only fill/update this slot
           this.finals[slot] = picked;
           if (alts.length) handlers.onAlternatives?.(alts);
+          interim = "";
         } else {
           interim += result[0]?.transcript ?? "";
         }
       }
-      void lastAlts;
-      const finalText = this.finals.filter(Boolean).join(" ").trim();
-      const live = [finalText, interim].filter(Boolean).join(" ").trim();
-      if (live) {
-        this.hadText = true;
-        this.resetSilenceTimer();
-        handlers.onInterim?.(live);
-      }
-      if (finalText) {
-        handlers.onFinal?.(finalText);
-      }
+      this.currentInterim = interim.trim();
+      this.publishLive();
     };
 
     recognition.onerror = (event) => {
       const err = event.error;
+      this.emit("error", err);
       let code: VoiceEngineErrorCode = "unknown";
       if (err === "not-allowed" || err === "service-not-allowed") code = "permission_denied";
       else if (err === "network") code = "network";
@@ -158,36 +215,39 @@ export class BrowserSpeechEngine implements VoiceEngine {
       else if (err === "audio-capture") code = "audio_capture";
       else if (err === "language-not-supported") code = "language_not_supported";
       else if (err === "aborted") code = "aborted";
-      // no-speech under continuous: let silence/max timers decide; still surface code
+
+      const fatal =
+        code === "permission_denied" ||
+        code === "audio_capture" ||
+        code === "language_not_supported";
+
       if (err === "no-speech" && !this.userStopped && this.listening) {
         handlers.onError?.(code);
         return;
       }
       handlers.onError?.(code);
-      if (err === "aborted" && this.userStopped) {
-        // onend will finish
-        return;
-      }
-      if (err !== "aborted" && err !== "no-speech") {
+      if (fatal) {
+        this.fatal = true;
         this.userStopped = true;
+        this.ending = true;
+      } else if (err === "aborted" && this.userStopped) {
+        return;
+      } else if (err !== "aborted" && err !== "no-speech" && err !== "network") {
+        // non-fatal network: allow restart path via onend
       }
     };
 
     recognition.onnomatch = () => {
-      // continuous mode: silence timer decides; idle only when finally stopped via onend
+      this.emit("nomatch");
     };
 
     recognition.onend = () => {
+      this.emit("end");
       this.clearStopFallback();
-      if (
-        this.listening &&
-        !this.userStopped &&
-        !this.restartUsed &&
-        !this.ending &&
-        this.maxTimer !== null
-      ) {
-        this.restartUsed = true;
+      if (this.shouldRestart()) {
+        this.emit("restart", `offset=${this.finals.length}`);
         this.resultOffset = this.finals.length;
+        this.currentInterim = "";
         this.recognition = null;
         try {
           this.beginSession(handlers, this.langCode);
@@ -205,10 +265,11 @@ export class BrowserSpeechEngine implements VoiceEngine {
       this.resetSilenceTimer();
       if (!this.maxTimer) {
         this.maxTimer = setTimeout(() => {
+          this.emit("max_limit", `${MAX_MS}ms`);
           this.userStopped = true;
           this.ending = true;
           this.stop();
-        }, 20_000);
+        }, MAX_MS);
       }
     } catch {
       this.listening = false;
@@ -218,7 +279,16 @@ export class BrowserSpeechEngine implements VoiceEngine {
     }
   }
 
+  private shouldRestart(): boolean {
+    if (!this.listening) return false;
+    if (this.userStopped || this.ending || this.fatal) return false;
+    if (this.maxTimer === null) return false;
+    // Restart for browser-ended sessions (with or without speech yet) until silence/max
+    return true;
+  }
+
   stop(): void {
+    this.emit("stop");
     this.userStopped = true;
     this.ending = true;
     if (!this.recognition || !this.listening) {
@@ -237,6 +307,7 @@ export class BrowserSpeechEngine implements VoiceEngine {
   }
 
   abort(): void {
+    this.emit("abort");
     this.userStopped = true;
     this.ending = true;
     this.clearTimers();
@@ -267,11 +338,12 @@ export class BrowserSpeechEngine implements VoiceEngine {
     this.clearSilenceTimer();
     this.silenceTimer = setTimeout(() => {
       if (this.listening) {
+        this.emit("silence_limit", `${SILENCE_MS}ms`);
         this.userStopped = true;
         this.ending = true;
         this.stop();
       }
-    }, 3_000);
+    }, SILENCE_MS);
   }
 
   private clearSilenceTimer() {
@@ -302,3 +374,6 @@ function pickFinalAlternative(alts: string[]): string {
   if (alts.length === 0) return "";
   return pickBestTranscript(alts).text;
 }
+
+export const VOICE_SILENCE_MS = SILENCE_MS;
+export const VOICE_MAX_MS = MAX_MS;

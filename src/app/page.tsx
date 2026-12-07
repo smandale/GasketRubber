@@ -82,11 +82,14 @@ export default function Home() {
   const [micMessage, setMicMessage] = useState<string | null>(null);
   const [micSupported, setMicSupported] = useState(true);
   const [voiceLang, setVoiceLang] = useState<Lang>("en");
+  /** True when Speak-in was chosen or three valid sizes remembered; else follow page labels. */
+  const [voiceLangPinned, setVoiceLangPinned] = useState(false);
   const [showSpeakAgain, setShowSpeakAgain] = useState(false);
   const engineRef = useRef<BrowserSpeechEngine | null>(null);
   const micStateRef = useRef<MicState>("idle");
   const displayLangRef = useRef<Lang>(displayLang);
   const voiceLangRef = useRef<Lang>("en");
+  const voiceLangPinnedRef = useRef(false);
   const liveTranscriptRef = useRef("");
   const idInputRef = useRef<HTMLInputElement | null>(null);
   const odInputRef = useRef<HTMLInputElement | null>(null);
@@ -98,11 +101,19 @@ export default function Home() {
 
   useEffect(() => {
     displayLangRef.current = displayLang;
+    if (!voiceLangPinnedRef.current) {
+      setVoiceLang(displayLang);
+      voiceLangRef.current = displayLang;
+    }
   }, [displayLang]);
 
   useEffect(() => {
     voiceLangRef.current = voiceLang;
   }, [voiceLang]);
+
+  useEffect(() => {
+    voiceLangPinnedRef.current = voiceLangPinned;
+  }, [voiceLangPinned]);
 
   useEffect(() => {
     const engine = new BrowserSpeechEngine();
@@ -113,6 +124,8 @@ export default function Home() {
       if (saved === "en" || saved === "hi" || saved === "mr") {
         setVoiceLang(saved);
         voiceLangRef.current = saved;
+        setVoiceLangPinned(true);
+        voiceLangPinnedRef.current = true;
       }
     } catch {
       // ignore
@@ -148,11 +161,21 @@ export default function Home() {
   function rememberVoiceLang(lang: Lang) {
     setVoiceLang(lang);
     voiceLangRef.current = lang;
+    setVoiceLangPinned(true);
+    voiceLangPinnedRef.current = true;
     try {
       localStorage.setItem(VOICE_LANG_KEY, lang);
     } catch {
       // ignore
     }
+  }
+
+  function chooseSpeakIn(lang: Lang) {
+    if (micStateRef.current === "listening") return;
+    setVoiceLang(lang);
+    voiceLangRef.current = lang;
+    setVoiceLangPinned(true);
+    voiceLangPinnedRef.current = true;
   }
 
   function applyLocalParse(
@@ -351,7 +374,10 @@ export default function Home() {
       engine.stop();
       return;
     }
-    rememberVoiceLang(lang);
+    setVoiceLang(lang);
+    voiceLangRef.current = lang;
+    setVoiceLangPinned(true);
+    voiceLangPinnedRef.current = true;
     setReadyToConfirm(true);
     setTranscript("");
     setDraft("");
@@ -468,6 +494,24 @@ export default function Home() {
             </span>
           )}
         </div>
+        {micSupported && micState !== "listening" && (
+          <div className={styles.speakInRow}>
+            <span className={styles.speakInLabel}>{t(displayLang, "speak_in")}</span>
+            <div className={styles.langs} role="group" aria-label={t(displayLang, "speak_in")}>
+              {(["en", "hi", "mr"] as Lang[]).map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  className={voiceLang === code ? styles.langActive : styles.lang}
+                  onClick={() => chooseSpeakIn(code)}
+                >
+                  {languageLabel(displayLang, code)}
+                </button>
+              ))}
+            </div>
+            <p className={styles.privacy}>{t(displayLang, "mic_lang_hint")}</p>
+          </div>
+        )}
         {micSupported && <p className={styles.privacy}>{t(displayLang, "mic_size_tip")}</p>}
         {!micSupported && <p className={styles.privacy}>{t(displayLang, "mic_type_hint")}</p>}
         <p className={styles.privacy}>{t(displayLang, "privacy_notice")}</p>

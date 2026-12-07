@@ -26,6 +26,14 @@ describe("lab voice page", () => {
     expect(labLayout).toContain("index: false");
   });
 
+  it("has browser SpeechRecognition timeline with Copy timeline (not stored)", () => {
+    expect(labSrc).toContain("Browser SpeechRecognition timeline");
+    expect(labSrc).toContain("Copy timeline");
+    expect(labSrc).toContain("onTimeline");
+    expect(labSrc).toContain("BrowserSpeechEngine");
+    expect(labSrc).toContain("nothing is stored");
+  });
+
   it("is excluded from sitemap and disallowed in robots", () => {
     expect(sitemap).not.toMatch(/url:\s*["'][^"']*\/lab/);
     expect(robots).toContain('disallow: ["/lab", "/lab/"]');

@@ -11,7 +11,9 @@ export const hi: Dictionary = {
   mic_stop: "रोकें", // TODO_CONFIRM
   mic_listening: "सुन रहा है…", // TODO_CONFIRM
   mic_listening_in: "{lang} में सुन रहा है", // TODO_CONFIRM
-  mic_silence_hint: "३ सेकंड की चुप्पी के बाद रुकता है", // TODO_CONFIRM
+  mic_silence_hint: "५ सेकंड की चुप्पी के बाद रुकता है", // TODO_CONFIRM
+  speak_in: "बोलें:", // TODO_CONFIRM
+  mic_lang_hint: "हिंदी या मराठी बोलने से पहले मराठी या हिंदी चुनें।", // TODO_CONFIRM
   mic_processing: "प्रोसेस हो रहा है…", // TODO_CONFIRM
   mic_error: "माइक त्रुटि", // TODO_CONFIRM
   mic_unsupported: "इस ब्राउज़र में आवाज़ समर्थित नहीं है। कृपया आकार लिखें।", // TODO_CONFIRM

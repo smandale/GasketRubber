@@ -4,6 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { detectLanguage } from "@/lib/detectLanguage";
 import { normalizeSpokenSizes } from "@/lib/normalize";
 import {
+  BrowserSpeechEngine,
+  speechLangForUi,
+  type EngineTimelineEvent,
+} from "@/lib/voice/engine";
+import {
   SHRUTI_TOTAL_BYTES,
   clearShrutiModelCache,
   shrutiCacheHasModels,
@@ -11,6 +16,7 @@ import {
 import styles from "./lab.module.css";
 
 type LoadState = "idle" | "loading" | "ready" | "error";
+type SpeakLang = "en" | "hi" | "mr";
 
 type LogRow = {
   spoken: string;
@@ -31,11 +37,22 @@ function csvEscape(value: string): string {
   return value;
 }
 
+function formatTimeline(events: EngineTimelineEvent[]): string {
+  return events
+    .map((e) => {
+      const t = `${e.t_ms}ms`.padStart(8, " ");
+      return e.detail ? `${t}  ${e.type}  ${e.detail}` : `${t}  ${e.type}`;
+    })
+    .join("\n");
+}
+
 export default function LabVoicePage() {
+  const browserEngineRef = useRef<BrowserSpeechEngine | null>(null);
   const engineRef = useRef<InstanceType<
     typeof import("@/lib/voice/shrutiEngine").ShrutiSpeechEngine
   > | null>(null);
   const [supported, setSupported] = useState<boolean | null>(null);
+  const [browserSupported, setBrowserSupported] = useState<boolean | null>(null);
   const [loadState, setLoadState] = useState<LoadState>("idle");
   const [progress, setProgress] = useState<{ loaded: number; total: number } | null>(null);
   const [status, setStatus] = useState("Models not loaded. Press the load button to download.");
@@ -43,6 +60,11 @@ export default function LabVoicePage() {
   const [offlineOk, setOfflineOk] = useState<boolean | null>(null);
   const [online, setOnline] = useState(true);
   const [listening, setListening] = useState(false);
+  const [browserListening, setBrowserListening] = useState(false);
+  const [browserLang, setBrowserLang] = useState<SpeakLang>("en");
+  const [browserLive, setBrowserLive] = useState("");
+  const [timeline, setTimeline] = useState<EngineTimelineEvent[]>([]);
+  const [copyNote, setCopyNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [spokenTyped, setSpokenTyped] = useState("");
   const [logRows, setLogRows] = useState<LogRow[]>([]);
@@ -63,6 +85,9 @@ export default function LabVoicePage() {
     const onOffline = () => setOnline(false);
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
+    const browser = new BrowserSpeechEngine();
+    browserEngineRef.current = browser;
+    setBrowserSupported(browser.isSupported());
     void (async () => {
       const { ShrutiSpeechEngine } = await import("@/lib/voice/shrutiEngine");
       if (cancelled) return;
@@ -73,6 +98,8 @@ export default function LabVoicePage() {
       cancelled = true;
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
+      browserEngineRef.current?.abort();
+      browserEngineRef.current = null;
       engineRef.current?.dispose();
       engineRef.current = null;
     };
@@ -173,6 +200,40 @@ export default function LabVoicePage() {
     URL.revokeObjectURL(url);
   }
 
+  function onBrowserMic() {
+    const engine = browserEngineRef.current;
+    setError(null);
+    setCopyNote(null);
+    if (!engine?.isSupported()) {
+      setBrowserSupported(false);
+      return;
+    }
+    if (browserListening || engine.isListening()) {
+      engine.stop();
+      return;
+    }
+    setTimeline([]);
+    setBrowserLive("");
+    setBrowserListening(true);
+    engine.start(speechLangForUi(browserLang), {
+      onInterim: (text) => setBrowserLive(text),
+      onFinal: (text) => setBrowserLive(text),
+      onTimeline: (event) => setTimeline((prev) => [...prev, event]),
+      onError: (code) => setError(`Browser voice error: ${code}`),
+      onEnd: () => setBrowserListening(false),
+    });
+  }
+
+  async function onCopyTimeline() {
+    const text = formatTimeline(timeline);
+    try {
+      await navigator.clipboard.writeText(text || "(empty timeline)");
+      setCopyNote("Timeline copied. Paste it to the owner — nothing was stored.");
+    } catch {
+      setCopyNote("Clipboard blocked. Select the timeline text and copy manually.");
+    }
+  }
+
   function onRecord() {
     setError(null);
     setResult(null);
@@ -189,7 +250,7 @@ export default function LabVoicePage() {
         }
         const t0 = performance.now();
         setListening(true);
-        setStatus("Recording… Stop button or 3 s silence ends the clip.");
+        setStatus("Recording… Stop button or silence ends the clip.");
         lastAltsRef.current = [];
         engine.start("und", {
           onInterim: () => undefined,
@@ -246,10 +307,70 @@ export default function LabVoicePage() {
   return (
     <main className={styles.lab}>
       <p className={styles.badge}>Internal test page · noindex · not linked from the buyer site</p>
-      <h1 className={styles.title}>Shruti voice lab</h1>
+      <h1 className={styles.title}>Voice lab</h1>
       <p className={styles.lead}>
-        Owner and partner testing only. Hindi + Marathi on-device models (~59.2 MB) download only after
-        you press Load. Audio never leaves this device on the Shruti path.
+        Owner and partner testing only. Use the browser timeline below to diagnose early stop /
+        language issues. Shruti on-device models stay separate and download only after Load.
+      </p>
+
+      <section className={styles.result} aria-labelledby="browser-timeline-heading">
+        <h2 id="browser-timeline-heading" className={styles.resultTitle}>
+          Browser SpeechRecognition timeline
+        </h2>
+        <p className={styles.lead}>
+          Events stay in this page only. Copy the timeline after a test and paste it to the owner —
+          nothing is stored.
+        </p>
+        {browserSupported === false && (
+          <p className={styles.error}>Browser SpeechRecognition is not available here.</p>
+        )}
+        <p className={styles.status}>
+          Speak in:{" "}
+          {(["en", "hi", "mr"] as SpeakLang[]).map((code) => (
+            <button
+              key={code}
+              type="button"
+              className={browserLang === code ? styles.langActive : styles.lang}
+              disabled={browserListening}
+              onClick={() => setBrowserLang(code)}
+            >
+              {code === "en" ? "English" : code === "hi" ? "हिंदी" : "मराठी"}
+            </button>
+          ))}{" "}
+          · lang code {speechLangForUi(browserLang)}
+        </p>
+        <div className={styles.row}>
+          <button
+            type="button"
+            onClick={onBrowserMic}
+            disabled={browserSupported === false}
+          >
+            {browserListening ? "Stop browser mic" : "Start browser mic"}
+          </button>
+          <button type="button" onClick={onCopyTimeline} disabled={timeline.length === 0}>
+            Copy timeline
+          </button>
+          <button type="button" onClick={() => setTimeline([])} disabled={timeline.length === 0}>
+            Clear timeline
+          </button>
+        </div>
+        {browserLive && (
+          <p>
+            <strong>Live transcript:</strong> {browserLive}
+          </p>
+        )}
+        {copyNote && <p className={styles.status}>{copyNote}</p>}
+        <pre className={styles.timeline} aria-live="polite">
+          {timeline.length === 0
+            ? "(no events yet — start the browser mic)"
+            : formatTimeline(timeline)}
+        </pre>
+      </section>
+
+      <h2 className={styles.resultTitle}>Shruti on-device lab</h2>
+      <p className={styles.lead}>
+        Hindi + Marathi on-device models (~59.2 MB) download only after you press Load. Audio never
+        leaves this device on the Shruti path.
       </p>
 
       {supported === false && (
