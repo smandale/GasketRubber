@@ -10,8 +10,15 @@
 | Speech alternatives: prefer 3 valid slots | PASS | `normalize.test.ts`, `engine.test.ts` |
 | Unclear words + Speak again copy | PASS | `buyer-voice.test.ts` |
 | 5 s silence / 30 s max / multi-restart / segment transcript | PASS | `engine.test.ts` |
-| Mic language follows page label; Speak in overrides | PASS | `speechLangForUi`, buyer Speak-in UI |
+| Mic language follows page label; Speak in overrides | PASS | `speechLangForUi`, buyer Speak-in UI (browser path) |
 | Lab browser event timeline + Copy timeline | PASS | `/lab/voice` only |
+| Gemini audio flag off → disabled, no call | PASS | `transcribeAudio.test.ts` |
+| Audio oversize / wrong mime rejected | PASS | `transcribeAudio.test.ts` |
+| Audio rate limit 10 / 10 min / IP | PASS | `transcribeAudio.test.ts` |
+| Busy/timeout → client falls back to browser speech | PASS | unit + page wiring |
+| Consent required before first audio upload | PASS | `page.tsx` + tests |
+| No audio write to disk/DB | PASS | route + lib static checks |
+| Audio transcript uses same normalizer as typed | PASS | `transcribeAudio.test.ts` |
 | Typed search without models loaded | PASS | |
 | Lab models load only after button | PASS | `lab-voice.test.ts` |
 | `/lab` noindex + excluded from sitemap | PASS | |
@@ -29,11 +36,16 @@
 
 Real-voice accuracy remains **UNVERIFIED** until `docs/qa/shruti-accuracy.md` is filled on `/lab/voice`.
 
-## TC-08 / TC-18
+## TC-08 / TC-18 / TC-21
 
-- Buyer voice: browser speech only (no download UI).
+- Buyer default voice: browser speech (no download UI).
+- Gemini audio transcription: tester-only behind `VOICE_AUDIO_ENABLED` (Production false). Real-voice accuracy **UNVERIFIED** until `docs/qa/audio-manual-test.md` is filled.
 - Shruti: internal `/lab/voice` with Download log CSV.
 - Slot-stable parsing; never guess sizes (S4, L5).
+
+## Gemini audio (TC-21): UNVERIFIED (real voice)
+
+Automated checks for the flagged audio path: **PASS** (mocked). Real-voice Gemini vs browser accuracy stays **UNVERIFIED** until the owner fills `docs/qa/audio-manual-test.md`.
 
 ## Any-format input (T-032)
 

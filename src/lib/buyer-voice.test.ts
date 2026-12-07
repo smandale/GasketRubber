@@ -65,6 +65,17 @@ describe("buyer page voice UX", () => {
     expect(pageSrc).toContain("voiceLangPinned");
   });
 
+  it("Gemini audio path is consent-gated and falls back without provider error codes", () => {
+    expect(enSrc).toContain("Your voice clip is sent to Google's service for transcription during this test");
+    expect(enSrc).toContain("INTERNAL TEST: voice clips are sent to Google (free tier)");
+    expect(enSrc).toContain("Voice reading is busy. Switching to the browser mic.");
+    expect(pageSrc).toContain("/api/voice-config");
+    expect(pageSrc).toContain("/api/transcribe");
+    expect(pageSrc).toContain("ClipAudioRecorder");
+    expect(pageSrc).toContain("VOICE_AUDIO_CONSENT_KEY");
+    expect(pageSrc).not.toMatch(/gemini_http_|GEMINI_API_KEY|VOICE_AUDIO_ENABLED/);
+  });
+
   it("UI shows which-dimension ask and size slot sources after failed/partial parse", () => {
     expect(enSrc).toContain("Which dimension is {value}: ID, OD, or width?");
     expect(enSrc).toContain("from order, please confirm");
