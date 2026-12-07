@@ -1,0 +1,75 @@
+# Infrastructure setup (owner-run)
+
+Owner creates all accounts and projects. Agents do not call GitHub, Vercel, or Supabase APIs and do not create cloud resources. Free plans only (TC-13) until you approve a paid upgrade.
+
+Target repo: `https://github.com/smandale/GasketRubber` (private).  
+Supabase project ID: `rhxibmofvsdabqsycmtc`, region Mumbai.  
+Do not paste passwords, API keys, or tokens into chat.
+
+## a. Upload or push Phase 0 files to GitHub
+
+### Option 1 — git (if git exists on your machine)
+
+```bash
+# From the folder that holds the Phase 0 files
+git remote -v
+# If origin is not GasketRubber, add or switch it:
+git remote add github https://github.com/smandale/GasketRubber.git
+# or: git remote set-url origin https://github.com/smandale/GasketRubber.git
+
+git checkout -b main
+git add .
+git status
+git commit -m "Phase 0 foundation and infra plans"
+git push -u github main
+# If remote is already named origin and points at GasketRubber:
+# git push -u origin main
+```
+
+Confirm the remote before the first push. Do not force-push over unknown history without checking GitHub first.
+
+### Option 2 — GitHub website upload (no local git push)
+
+1. Open `https://github.com/smandale/GasketRubber`.
+2. Use **Add file → Upload files** (or create files manually).
+3. Upload the Phase 0 tree, including `CLAUDE.md`, `docs/`, `.claude/agents/`, `.cursor/rules/`, `.gitignore`, and `.env.example`.
+4. Commit on `main`.
+5. Tell krishna when the upload is complete so T-011 can close.
+
+## b. Import the repo in Vercel
+
+1. Sign in to Vercel with the account you own.
+2. **Add New → Project**.
+3. **Import** `GasketRubber`.
+4. Keep the free plan (TC-13). Do not upgrade unless you separately approve it.
+5. Do not ask agents to call Vercel.
+
+## c. Environment variables in Vercel
+
+1. Open the Vercel project → **Settings → Environment Variables**.
+2. Add names from `.env.example` only; paste values yourself from Supabase / providers.
+3. Required names: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `LLM_API_KEY`, `STT_API_KEY`, `PAYMENT_WEBHOOK_SECRET`.
+4. Mark `SUPABASE_SERVICE_ROLE_KEY` as server-only (Production / Preview / Development as needed; never expose to the browser).
+5. Never put the service-role key in any `NEXT_PUBLIC_*` variable.
+6. Leave provider keys empty until TC-08 is decided; do not invent values.
+
+## d. Supabase checks
+
+1. Confirm project `rhxibmofvsdabqsycmtc` is in **Mumbai**.
+2. Before any tables go live: enable **row-level security** on every table (deny by default; see `docs/infra/SUPABASE-PLAN.md`).
+3. Find API keys under **Project Settings → API**. Copy them yourself into Vercel; never paste them into chat.
+4. Do not ask agents to call Supabase or create tables in this phase.
+
+## e. Branches and deployments
+
+1. On GitHub create branches `main` and `dev` if they do not exist.
+2. Use `main` for the production Vercel deployment.
+3. Use `dev` for ongoing work; rely on Vercel **preview deployments** for `dev` and pull requests.
+4. Agents do not create the Vercel project or change hosting for you.
+
+## f. Free-plan limits (TC-16)
+
+- Vercel free plan is for non-commercial use under current terms — verify before real orders.
+- Supabase free projects can pause when inactive.
+- Real production orders need paid plans; hanuman writes the cost analysis only at go-live, and only when you ask.
+- Until then: free plans only (TC-13).

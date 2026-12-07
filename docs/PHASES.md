@@ -6,6 +6,13 @@ A phase is done only when yama writes `PASS` in `docs/qa/phase-N.md` or the owne
 - Confirm planning files and agent cards exist and are readable.
 - Mirror the agent team into Cursor rules.
 - Complete the constitution and stream board.
+- Infrastructure (owner-run accounts; agents plan only):
+  - git/config: `.gitignore`, `.env.example`, `docs/infra/SETUP.md` (hanuman).
+  - Supabase plan only: `docs/infra/SUPABASE-PLAN.md` (brahma); no migrations run.
+  - Infra security review: `docs/security/INFRA-REVIEW.md` (narasimha).
+  - Smoke-test plan only: `docs/infra/DEPLOY-SMOKE-TEST.md` (hanuman); build after proceed.
+  - Owner: create Vercel project, connect repo, set Supabase region/keys (T-010).
+  - Repository state check against `https://github.com/smandale/GasketRubber` (T-011).
 - Proceed gate once: stop until the owner types `proceed`.
 
 ## Phase 1 - Catalogue and matching engine
