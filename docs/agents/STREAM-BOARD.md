@@ -15,4 +15,4 @@
 | T-018 | Sample data + parser + matcher + `/api/match` | DONE | bhima | Phase 2. |
 | T-019 | Text search UI + i18n dictionaries | DONE | arjuna | Phase 2. |
 | T-020 | Phase 2 tests + QA gate | DONE | yama | `docs/qa/phase-2.md` PASS. |
-| T-021 | Push `dev` preview (no main merge) | ASSIGNED | hanuman | `git push github det` — branch `dev` only. |
+| T-021 | Push `dev` preview (no main merge) | DONE | hanuman | Pushed `a27122b` to `github/dev`; preview needs Vercel login. |
