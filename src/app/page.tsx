@@ -794,18 +794,20 @@ export default function Home() {
         )}
         {micSupported && micState !== "listening" && !audioPathActive && browserSpeechOk && (
           <div className={styles.speakInRow}>
-            <span className={styles.speakInLabel}>{t(displayLang, "speak_in")}</span>
-            <div className={styles.langs} role="group" aria-label={t(displayLang, "speak_in")}>
-              {(["en", "hi", "mr"] as Lang[]).map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  className={voiceLang === code ? styles.langActive : styles.lang}
-                  onClick={() => chooseSpeakIn(code)}
-                >
-                  {languageLabel(displayLang, code)}
-                </button>
-              ))}
+            <div className={styles.speakInControls}>
+              <span className={styles.speakInLabel}>{t(displayLang, "speak_in")}</span>
+              <div className={styles.langs} role="group" aria-label={t(displayLang, "speak_in")}>
+                {(["en", "hi", "mr"] as Lang[]).map((code) => (
+                  <button
+                    key={code}
+                    type="button"
+                    className={voiceLang === code ? styles.langActive : styles.lang}
+                    onClick={() => chooseSpeakIn(code)}
+                  >
+                    {languageLabel(displayLang, code)}
+                  </button>
+                ))}
+              </div>
             </div>
             <p className={styles.privacy}>{t(displayLang, "mic_lang_hint")}</p>
           </div>
