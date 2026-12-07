@@ -52,5 +52,9 @@ Privacy: speech goes to the browser vendor. Do not say private information.
 | 44 | EN | Ask/missing UI shows ID, OD, Width — never `id_mm` / `od_mm` / `width_mm` | | | | | | |
 | 45 | EN | Continuous: pause ~1s mid-sentence — must NOT stop; silence ~3s after last word — must stop | | | | | | |
 | 46 | EN | Listening label shows “Listening in English” and “Stops after 3 seconds of silence” | | | | | | |
+| 47 | MR | मला oil seal पस्तीस बाय पंचावन्न बाय सात — if STT mishears, ID/OD stay empty (not shifted); Width may be 7; unclear words shown; Speak again in: buttons | | | | | | |
+| 48 | EN | Paste transcript `मला oil sell बसतेस बाहेर पचवत बाहेर सात` → ID —, OD —, Width 7; unclear बसतेस, पचवत | | | | | | |
+| 49 | EN | Tip under mic visible; no Shruti / model download text on buyer page | | | | | | |
+| 50 | any | Speak again in English / हिंदी / मराठी restarts mic in that recognition language | | | | | | |
 
-Notes for testers: after speaking, edit transcript/fields if needed, then press **Search these sizes** (enabled only when ID, OD, and width are all valid). Mark Correct only if final confirmed sizes match the intended mm values. Select the matching language toggle before speaking Hindi or Marathi.
+Notes for testers: after speaking, edit transcript/fields if needed, then press **Search these sizes** (enabled only when ID, OD, and width are all valid). Mark Correct only if final confirmed sizes match the intended mm values. Page-label language does not limit what you can speak; use **Speak again in** if recognition language was wrong.

@@ -26,13 +26,18 @@ export const mr: Dictionary = {
   privacy_notice:
     "बोलणे तुमच्या ब्राउझरच्या स्पीच सेवेद्वारे प्रक्रिया होते. खाजगी गोष्टी बोलू नका.", // TODO_CONFIRM
   mic_type_hint: "या ब्राउझरमध्ये आवाज उपलब्ध नाही. वरच्या बॉक्समध्ये आकार लिहा.", // TODO_CONFIRM
+  mic_size_tip:
+    "टीप: आकार इंग्रजीत किंवा अंक-दर-अंक बोला, उदा. 'thirty five by fifty five by seven'.", // TODO_CONFIRM
   ask_input_language: "ती कोणती भाषा होती? हिंदी, मराठी किंवा English निवडा.", // TODO_CONFIRM
+  speak_again_in: "पुन्हा बोला:", // TODO_CONFIRM
+  unclear_please_type: "आम्हाला समजले नाही: {words}. कृपया ते आकार लिहा.", // TODO_CONFIRM
   understood_sentence_as: "आम्ही तुमचे वाक्य असे समजलो: {lang}", // TODO_CONFIRM
   mixed_language_note: "मिश्र शब्द आढळले; आम्ही मार्कर भाषा घेतली.", // TODO_CONFIRM
   display_lang_hint: "पृष्ठ लेबल्स", // TODO_CONFIRM
   transcript_label: "ट्रान्सक्रिप्ट (संपादनयोग्य)", // TODO_CONFIRM
   understood_prefix: "आम्ही समजलो:", // TODO_CONFIRM
   understood_suffix: "हे बरोबर आहे का?", // TODO_CONFIRM
+  missing_slot_note: "गहाळ: {slots}.", // TODO_CONFIRM
   could_not_read_sizes:
     "आम्ही आकार वाचू शकलो नाही. कृपया बॉक्समध्ये लिहा, किंवा पुन्हा बोला.", // TODO_CONFIRM
   unclear_ignored: "आम्ही '{token}' ऐकले आणि दुर्लक्ष केले, कारण तो वैध आकार नाही.", // TODO_CONFIRM

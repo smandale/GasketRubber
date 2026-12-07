@@ -253,6 +253,13 @@ export class ShrutiSpeechEngine implements VoiceEngine {
         { text: mrText, tag: "mr" },
       );
       const text = picked.text.trim();
+      const alts = [hiText, mrText, text]
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .filter((s, i, arr) => arr.indexOf(s) === i)
+        .slice(0, 5);
+      while (alts.length < 5) alts.push("");
+      handlers.onAlternatives?.(alts);
       if (!text) {
         handlers.onError?.("no_speech");
         handlers.onEnd?.(false);

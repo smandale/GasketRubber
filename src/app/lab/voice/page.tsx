@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { detectLanguage } from "@/lib/detectLanguage";
 import { normalizeSpokenSizes } from "@/lib/normalize";
-import { parseQuery } from "@/lib/parseQuery";
 import {
   SHRUTI_TOTAL_BYTES,
   clearShrutiModelCache,
@@ -12,6 +11,25 @@ import {
 import styles from "./lab.module.css";
 
 type LoadState = "idle" | "loading" | "ready" | "error";
+
+type LogRow = {
+  spoken: string;
+  alt1: string;
+  alt2: string;
+  alt3: string;
+  alt4: string;
+  alt5: string;
+  id: string;
+  od: string;
+  width: string;
+  language: string;
+  ms: string;
+};
+
+function csvEscape(value: string): string {
+  if (/[",\n]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
+  return value;
+}
 
 export default function LabVoicePage() {
   const engineRef = useRef<InstanceType<
@@ -26,6 +44,9 @@ export default function LabVoicePage() {
   const [online, setOnline] = useState(true);
   const [listening, setListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [spokenTyped, setSpokenTyped] = useState("");
+  const [logRows, setLogRows] = useState<LogRow[]>([]);
+  const lastAltsRef = useRef<string[]>([]);
   const [result, setResult] = useState<{
     transcript: string;
     language: string;
@@ -105,6 +126,53 @@ export default function LabVoicePage() {
     );
   }
 
+  function appendLog(row: LogRow) {
+    setLogRows((prev) => [...prev, row]);
+  }
+
+  function onDownloadLog() {
+    const header = [
+      "spoken_text",
+      "alt1",
+      "alt2",
+      "alt3",
+      "alt4",
+      "alt5",
+      "id_mm",
+      "od_mm",
+      "width_mm",
+      "language",
+      "ms",
+    ];
+    const lines = [
+      header.join(","),
+      ...logRows.map((r) =>
+        [
+          r.spoken,
+          r.alt1,
+          r.alt2,
+          r.alt3,
+          r.alt4,
+          r.alt5,
+          r.id,
+          r.od,
+          r.width,
+          r.language,
+          r.ms,
+        ]
+          .map(csvEscape)
+          .join(","),
+      ),
+    ];
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `shruti-lab-log-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   function onRecord() {
     setError(null);
     setResult(null);
@@ -122,20 +190,39 @@ export default function LabVoicePage() {
         const t0 = performance.now();
         setListening(true);
         setStatus("Recording… Stop button or 3 s silence ends the clip.");
+        lastAltsRef.current = [];
         engine.start("und", {
           onInterim: () => undefined,
+          onAlternatives: (alts) => {
+            lastAltsRef.current = alts;
+          },
           onFinal: (text) => {
             const ms = Math.round(performance.now() - t0);
             const detection = detectLanguage(text);
             const normalized = normalizeSpokenSizes(text);
-            const query = parseQuery(normalized.text);
+            const slots = normalized.slots;
             setResult({
               transcript: text,
               language: detection.language,
-              id: query.id_mm,
-              od: query.od_mm,
-              width: query.width_mm,
+              id: slots.id_mm,
+              od: slots.od_mm,
+              width: slots.width_mm,
               ms,
+            });
+            const alts = [...lastAltsRef.current];
+            while (alts.length < 5) alts.push("");
+            appendLog({
+              spoken: spokenTyped,
+              alt1: alts[0] ?? "",
+              alt2: alts[1] ?? "",
+              alt3: alts[2] ?? "",
+              alt4: alts[3] ?? "",
+              alt5: alts[4] ?? "",
+              id: slots.id_mm === null ? "" : String(slots.id_mm),
+              od: slots.od_mm === null ? "" : String(slots.od_mm),
+              width: slots.width_mm === null ? "" : String(slots.width_mm),
+              language: detection.language,
+              ms: String(ms),
             });
             setStatus(`Done in ${ms} ms`);
           },
@@ -171,6 +258,16 @@ export default function LabVoicePage() {
         </p>
       )}
 
+      <label className={styles.lead}>
+        Spoken text (type what you said, for the log)
+        <textarea
+          value={spokenTyped}
+          onChange={(e) => setSpokenTyped(e.target.value)}
+          rows={2}
+          style={{ display: "block", width: "100%", marginTop: "0.35rem" }}
+        />
+      </label>
+
       <div className={styles.row}>
         <button type="button" onClick={onLoadModels} disabled={supported === false || loadState === "loading"}>
           Load Marathi and Hindi models
@@ -184,6 +281,9 @@ export default function LabVoicePage() {
         </button>
         <button type="button" onClick={onClearCache}>
           Clear model cache
+        </button>
+        <button type="button" onClick={onDownloadLog} disabled={logRows.length === 0}>
+          Download log
         </button>
       </div>
 
@@ -201,6 +301,7 @@ export default function LabVoicePage() {
           {offlineOk === null ? "not run" : offlineOk ? "cache present (can work offline)" : "cache missing"}
         </li>
         <li>Network: {online ? "online" : "offline"}</li>
+        <li>Log rows: {logRows.length}</li>
       </ul>
 
       {error && <p className={styles.error}>{error}</p>}

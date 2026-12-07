@@ -16,6 +16,7 @@
 | T-027 | Auto language detection (typed) | DONE | bhima | `detectLanguage.ts`; unknown asks buyer. |
 | T-028 | Display-only language toggle + detected switch | DONE | arjuna | Input language not gated by page labels. |
 | T-029 | Shruti on-device voice (under test) | DONE | bhima | Moved to internal `/lab/voice` only. |
-| T-030 | Remove model download from buyer UX | DONE | arjuna / bhima | TC-18; browser speech on `/`. |
+| T-030 | Remove model download from buyer UX | DONE | arjuna / bhima | TC-18; browser speech on `/`; reconfirmed no Shruti on buyer. |
+| T-031 | Slot-stable sizes + speech alternatives | DONE | bhima / arjuna | Unclear slots stay put; maxAlternatives=5; Speak again in. |
 | TC-08 | Voice commercial policy | CONFIRMED | Owner | browser speech fallback; Shruti lab under test; no paid service. |
 | TC-18 | Buyer voice vs Shruti lab | CONFIRMED | Owner | Buyer = browser speech; Shruti on `/lab/voice` until Marathi accuracy + approval; no buyer progress UI. |

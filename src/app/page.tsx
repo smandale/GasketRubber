@@ -7,10 +7,12 @@ import {
   type DetectedLanguage,
   detectLanguage,
 } from "@/lib/detectLanguage";
-import { normalizeSpokenSizes } from "@/lib/normalize";
-import { labelForMissingField, parseQuery } from "@/lib/parseQuery";
+import { hasThreeValidSlots, normalizeSpokenSizes } from "@/lib/normalize";
+import { labelForMissingField } from "@/lib/parseQuery";
 import { BrowserSpeechEngine, speechLangForUi } from "@/lib/voice/engine";
 import styles from "./page.module.css";
+
+const VOICE_LANG_KEY = "gasket-voice-lang";
 
 type MicState = "idle" | "listening" | "processing" | "error";
 
@@ -55,10 +57,16 @@ export default function Home() {
   const [micState, setMicState] = useState<MicState>("idle");
   const [micMessage, setMicMessage] = useState<string | null>(null);
   const [micSupported, setMicSupported] = useState(true);
+  const [voiceLang, setVoiceLang] = useState<Lang>("en");
+  const [showSpeakAgain, setShowSpeakAgain] = useState(false);
   const engineRef = useRef<BrowserSpeechEngine | null>(null);
   const micStateRef = useRef<MicState>("idle");
   const displayLangRef = useRef<Lang>(displayLang);
+  const voiceLangRef = useRef<Lang>("en");
   const liveTranscriptRef = useRef("");
+  const idInputRef = useRef<HTMLInputElement | null>(null);
+  const odInputRef = useRef<HTMLInputElement | null>(null);
+  const widthInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     micStateRef.current = micState;
@@ -69,9 +77,22 @@ export default function Home() {
   }, [displayLang]);
 
   useEffect(() => {
+    voiceLangRef.current = voiceLang;
+  }, [voiceLang]);
+
+  useEffect(() => {
     const engine = new BrowserSpeechEngine();
     engineRef.current = engine;
     setMicSupported(engine.isSupported());
+    try {
+      const saved = localStorage.getItem(VOICE_LANG_KEY) as Lang | null;
+      if (saved === "en" || saved === "hi" || saved === "mr") {
+        setVoiceLang(saved);
+        voiceLangRef.current = saved;
+      }
+    } catch {
+      // ignore
+    }
     return () => engine.abort();
   }, []);
 
@@ -87,15 +108,36 @@ export default function Home() {
   const sizesReady =
     isValidSizeField(idField) && isValidSizeField(odField) && isValidSizeField(widthField);
 
-  function applyParse(raw: string, forced?: DetectedLanguage) {
+  function focusFirstEmpty(id: string, od: string, width: string) {
+    requestAnimationFrame(() => {
+      if (!id) idInputRef.current?.focus();
+      else if (!od) odInputRef.current?.focus();
+      else if (!width) widthInputRef.current?.focus();
+    });
+  }
+
+  function rememberVoiceLang(lang: Lang) {
+    setVoiceLang(lang);
+    voiceLangRef.current = lang;
+    try {
+      localStorage.setItem(VOICE_LANG_KEY, lang);
+    } catch {
+      // ignore
+    }
+  }
+
+  function applyParse(raw: string, forced?: DetectedLanguage, fromVoiceLang?: Lang) {
     const detection = detectLanguage(raw);
     const language = forced && forced !== "unknown" ? forced : detection.language;
     const normalized = normalizeSpokenSizes(raw);
-    const query = parseQuery(normalized.text);
+    const slots = normalized.slots;
+    const id = toField(slots.id_mm);
+    const od = toField(slots.od_mm);
+    const width = toField(slots.width_mm);
     setTranscript(raw);
-    setIdField(toField(query.id_mm));
-    setOdField(toField(query.od_mm));
-    setWidthField(toField(query.width_mm));
+    setIdField(id);
+    setOdField(od);
+    setWidthField(width);
     setConversions(normalized.conversions);
     setUnclear(normalized.unclear);
     setDetected(language);
@@ -103,6 +145,12 @@ export default function Home() {
     setAskLanguage(language === "unknown");
     setReadyToConfirm(true);
     setResponse(null);
+    const incomplete = !hasThreeValidSlots(slots);
+    setShowSpeakAgain(incomplete);
+    if (incomplete) focusFirstEmpty(id, od, width);
+    if (fromVoiceLang && hasThreeValidSlots(slots)) {
+      rememberVoiceLang(fromVoiceLang);
+    }
   }
 
   function onPrepare(e?: FormEvent) {
@@ -160,7 +208,7 @@ export default function Home() {
       .join(", ");
   }
 
-  function onMic() {
+  function startMic(lang: Lang) {
     const engine = engineRef.current;
     setMicMessage(null);
     if (!engine?.isSupported()) {
@@ -171,6 +219,7 @@ export default function Home() {
       engine.stop();
       return;
     }
+    rememberVoiceLang(lang);
     setReadyToConfirm(true);
     setTranscript("");
     setDraft("");
@@ -178,8 +227,9 @@ export default function Home() {
     setUnclear([]);
     setConversions([]);
     setAskLanguage(false);
+    setShowSpeakAgain(false);
     setMicState("listening");
-    engine.start(speechLangForUi("en"), {
+    engine.start(speechLangForUi(lang), {
       onInterim: (text) => {
         liveTranscriptRef.current = text;
         setDraft(text);
@@ -204,13 +254,18 @@ export default function Home() {
         setMicState("processing");
         const text = liveTranscriptRef.current.trim();
         if (text) {
-          applyParse(text);
+          applyParse(text, undefined, voiceLangRef.current);
         } else if (!hadText) {
           setMicMessage(t(displayLangRef.current, "mic_missed_hint"));
+          setShowSpeakAgain(true);
         }
         setMicState("idle");
       },
     });
+  }
+
+  function onMic() {
+    startMic(voiceLangRef.current);
   }
 
   const micLabel =
@@ -223,6 +278,11 @@ export default function Home() {
           : t(displayLang, "mic_idle");
 
   const understoodEmpty = !idField && !odField && !widthField;
+  const missingSlotLabels = [
+    !idField ? t(displayLang, "label_id") : null,
+    !odField ? t(displayLang, "label_od") : null,
+    !widthField ? t(displayLang, "label_width") : null,
+  ].filter(Boolean) as string[];
 
   return (
     <div className={styles.page}>
@@ -268,12 +328,15 @@ export default function Home() {
           ) : null}
           {micState === "listening" && (
             <span className={styles.listeningLang}>
-              {t(displayLang, "mic_listening_in", { lang: t(displayLang, "lang_en") })}
+              {t(displayLang, "mic_listening_in", {
+                lang: languageLabel(displayLang, voiceLang),
+              })}
               {" · "}
               {t(displayLang, "mic_silence_hint")}
             </span>
           )}
         </div>
+        {micSupported && <p className={styles.privacy}>{t(displayLang, "mic_size_tip")}</p>}
         {!micSupported && <p className={styles.privacy}>{t(displayLang, "mic_type_hint")}</p>}
         <p className={styles.privacy}>{t(displayLang, "privacy_notice")}</p>
         {micMessage && <p className={styles.micMsg}>{micMessage}</p>}
@@ -336,18 +399,51 @@ export default function Home() {
             </div>
           </div>
 
+          {unclear.length > 0 && (
+            <p className={styles.micMsg}>
+              {t(displayLang, "unclear_please_type", { words: unclear.join(", ") })}
+            </p>
+          )}
+          {showSpeakAgain && micSupported && (
+            <div className={styles.detectedLang}>
+              <p>{t(displayLang, "speak_again_in")}</p>
+              <div className={styles.langs} role="group" aria-label={t(displayLang, "speak_again_in")}>
+                {(["en", "hi", "mr"] as Lang[]).map((code) => (
+                  <button
+                    key={code}
+                    type="button"
+                    className={voiceLang === code ? styles.langActive : styles.lang}
+                    onClick={() => startMic(code)}
+                  >
+                    {languageLabel(displayLang, code)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <div className={styles.dimFields}>
             <label>
               {t(displayLang, "field_id")}
-              <input value={idField} onChange={(e) => setIdField(e.target.value)} inputMode="decimal" />
+              <input
+                ref={idInputRef}
+                value={idField}
+                onChange={(e) => setIdField(e.target.value)}
+                inputMode="decimal"
+              />
             </label>
             <label>
               {t(displayLang, "field_od")}
-              <input value={odField} onChange={(e) => setOdField(e.target.value)} inputMode="decimal" />
+              <input
+                ref={odInputRef}
+                value={odField}
+                onChange={(e) => setOdField(e.target.value)}
+                inputMode="decimal"
+              />
             </label>
             <label>
               {t(displayLang, "field_width")}
               <input
+                ref={widthInputRef}
                 value={widthField}
                 onChange={(e) => setWidthField(e.target.value)}
                 inputMode="decimal"
@@ -360,7 +456,11 @@ export default function Home() {
             <p>
               {t(displayLang, "understood_prefix")} {t(displayLang, "label_id")} {idField || "—"},{" "}
               {t(displayLang, "label_od")} {odField || "—"}, {t(displayLang, "label_width")}{" "}
-              {widthField || "—"} mm. {t(displayLang, "understood_suffix")}
+              {widthField || "—"} mm.{" "}
+              {missingSlotLabels.length > 0
+                ? t(displayLang, "missing_slot_note", { slots: missingSlotLabels.join(", ") })
+                : null}{" "}
+              {t(displayLang, "understood_suffix")}
             </p>
           )}
           {unclear.map((token) => (

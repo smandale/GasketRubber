@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { matchText } from "./matcher";
-import { normalizeSpokenSizes } from "./normalize";
+import { normalizeSpokenSizes, pickBestTranscript } from "./normalize";
 import { parseQuery } from "./parseQuery";
 
 function dims(raw: string) {
   const n = normalizeSpokenSizes(raw);
-  return { ...parseQuery(n.text), normalize: n };
+  return { ...n.slots, normalize: n };
 }
 
 describe("normalizeSpokenSizes + parseQuery", () => {
@@ -120,5 +120,32 @@ describe("normalizeSpokenSizes + parseQuery", () => {
     expect(q.id_mm).toBeNull();
     expect(q.od_mm).toBe(55);
     expect(q.width_mm).toBe(7);
+  });
+
+  it("misheard Marathi keeps Width=7; ID/OD unknown; unclear listed", () => {
+    const n = normalizeSpokenSizes("मला oil sell बसतेस बाहेर पचवत बाहेर सात");
+    expect(n.slots).toEqual({ id_mm: null, od_mm: null, width_mm: 7 });
+    expect(n.unclear).toEqual(["बसतेस", "पचवत"]);
+  });
+
+  it("pickBestTranscript prefers alternative with three valid slots", () => {
+    const picked = pickBestTranscript([
+      "मला oil sell बसतेस बाहेर पचवत बाहेर सात",
+      "मला oil seal 35 बाय 55 बाय 7",
+    ]);
+    expect(picked.index).toBe(1);
+    expect(picked.result.slots).toEqual({ id_mm: 35, od_mm: 55, width_mm: 7 });
+  });
+
+  it('"35 by 55 by unclear" → ID 35, OD 55, Width unknown', () => {
+    const n = normalizeSpokenSizes("35 by 55 by unclear");
+    expect(n.slots).toEqual({ id_mm: 35, od_mm: 55, width_mm: null });
+    expect(n.unclear).toContain("unclear");
+  });
+
+  it("बाहेर in a normal sentence with no number pattern is ignored", () => {
+    const n = normalizeSpokenSizes("मला बाहेर जायचे");
+    expect(n.slots).toEqual({ id_mm: null, od_mm: null, width_mm: null });
+    expect(n.unclear).not.toContain("बाहेर");
   });
 });

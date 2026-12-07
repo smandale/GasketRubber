@@ -37,4 +37,13 @@ describe("buyer page voice UX", () => {
       expect(res.query).toMatchObject({ id_mm: 35, od_mm: 55, width_mm: 7 });
     }
   });
+
+  it("UI copy includes unclear prompt and Speak again in controls", () => {
+    expect(enSrc).toContain("We could not understand: {words}. Please type those sizes.");
+    expect(enSrc).toContain("Speak again in:");
+    expect(enSrc).toContain("Tip: say the sizes in English or digit by digit");
+    expect(pageSrc).toContain("speak_again_in");
+    expect(pageSrc).toContain("unclear_please_type");
+    expect(pageSrc).toContain("startMic");
+  });
 });

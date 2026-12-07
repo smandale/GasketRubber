@@ -53,12 +53,33 @@ describe("BrowserSpeechEngine continuous listening", () => {
     vi.unstubAllGlobals();
   });
 
-  it("uses continuous and interimResults", async () => {
+  it("uses continuous, interimResults, and maxAlternatives=5", async () => {
     const { BrowserSpeechEngine } = await import("./engine");
     const engine = new BrowserSpeechEngine();
     engine.start("en-IN", {});
     expect(instances[0]?.continuous).toBe(true);
     expect(instances[0]?.interimResults).toBe(true);
+    expect((instances[0] as { maxAlternatives?: number }).maxAlternatives).toBe(5);
+  });
+
+  it("picks the alternative that parses into three valid slots", async () => {
+    const { BrowserSpeechEngine } = await import("./engine");
+    const engine = new BrowserSpeechEngine();
+    const onFinal = vi.fn();
+    const onAlternatives = vi.fn();
+    engine.start("en-IN", { onFinal, onAlternatives });
+    const result = {
+      isFinal: true,
+      length: 2,
+      0: { transcript: "मला oil sell बसतेस बाहेर पचवत बाहेर सात" },
+      1: { transcript: "मला oil seal 35 बाय 55 बाय 7" },
+    };
+    instances[0]?.onresult?.({
+      resultIndex: 0,
+      results: [result],
+    });
+    expect(onAlternatives).toHaveBeenCalled();
+    expect(onFinal).toHaveBeenCalledWith("मला oil seal 35 बाय 55 बाय 7");
   });
 
   it("pause shorter than 3 seconds does not stop listening", async () => {
@@ -107,7 +128,7 @@ describe("BrowserSpeechEngine continuous listening", () => {
     engine.start("en-IN", { onFinal, onEnd });
     instances[0]?.onresult?.({
       resultIndex: 0,
-      results: [{ isFinal: true, 0: { transcript: "thirty five" } }],
+      results: [{ isFinal: true, length: 1, 0: { transcript: "thirty five" } }],
     });
     expect(onFinal).toHaveBeenCalledWith("thirty five");
     // browser ends early
@@ -118,7 +139,7 @@ describe("BrowserSpeechEngine continuous listening", () => {
     // new speech after restart appends
     instances[1]?.onresult?.({
       resultIndex: 0,
-      results: [{ isFinal: true, 0: { transcript: "by fifty five" } }],
+      results: [{ isFinal: true, length: 1, 0: { transcript: "by fifty five" } }],
     });
     expect(onFinal).toHaveBeenLastCalledWith("thirty five by fifty five");
     // second onend finally stops
@@ -181,16 +202,16 @@ describe("BrowserSpeechEngine continuous listening", () => {
     instances[0]?.onresult?.({
       resultIndex: 0,
       results: [
-        { isFinal: true, 0: { transcript: "thirty" } },
-        { isFinal: true, 0: { transcript: "five" } },
+        { isFinal: true, length: 1, 0: { transcript: "thirty" } },
+        { isFinal: true, length: 1, 0: { transcript: "five" } },
       ],
     });
     // Android-style: later event repeats earlier finals starting at resultIndex
     instances[0]?.onresult?.({
       resultIndex: 1,
       results: [
-        { isFinal: true, 0: { transcript: "thirty" } },
-        { isFinal: true, 0: { transcript: "five by" } },
+        { isFinal: true, length: 1, 0: { transcript: "thirty" } },
+        { isFinal: true, length: 1, 0: { transcript: "five by" } },
       ],
     });
     expect(onFinal).toHaveBeenLastCalledWith("thirty five by");

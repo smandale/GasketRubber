@@ -1,3 +1,5 @@
+import { pickBestTranscript } from "@/lib/normalize";
+
 export type VoiceEngineErrorCode =
   | "unsupported"
   | "permission_denied"
@@ -11,9 +13,11 @@ export type VoiceEngineErrorCode =
 export type VoiceEngineHandlers = {
   onInterim?: (text: string) => void;
   onFinal?: (text: string) => void;
+  /** Top recognition alternatives for the latest final result (highest rank first). */
+  onAlternatives?: (alternatives: string[]) => void;
   onError?: (code: VoiceEngineErrorCode) => void;
   onEnd?: (hadText: boolean) => void;
-  /** Model download progress (bytes). Used by on-device Shruti. */
+  /** Model download progress (bytes). Used by on-device Shruti lab only. */
   onProgress?: (loaded: number, total: number) => void;
 };
 
@@ -39,12 +43,14 @@ type BrowserRecognition = {
   onnomatch: (() => void) | null;
 };
 
+type SpeechRecognitionAlternativeLike = { transcript: string };
+
 type SpeechRecognitionEventLike = {
   resultIndex: number;
   results: ArrayLike<{
     isFinal: boolean;
     length: number;
-    0: { transcript: string };
+    [index: number]: SpeechRecognitionAlternativeLike | undefined;
   }>;
 };
 
@@ -105,19 +111,32 @@ export class BrowserSpeechEngine implements VoiceEngine {
     recognition.lang = langCode;
     recognition.continuous = true;
     recognition.interimResults = true;
-    recognition.maxAlternatives = 1;
+    recognition.maxAlternatives = 5;
 
     recognition.onresult = (event) => {
       let interim = "";
+      let lastAlts: string[] = [];
       for (let i = event.resultIndex; i < event.results.length; i += 1) {
-        const piece = event.results[i]?.[0]?.transcript ?? "";
+        const result = event.results[i];
+        if (!result) continue;
         const slot = this.resultOffset + i;
-        if (event.results[i]?.isFinal) {
-          this.finals[slot] = piece;
+        if (result.isFinal) {
+          const alts: string[] = [];
+          const altCount = Math.max(1, Math.min(Number(result.length) || 1, 5));
+          for (let a = 0; a < altCount; a += 1) {
+            const t = result[a]?.transcript?.trim();
+            if (t) alts.push(t);
+          }
+          lastAlts = alts;
+          // Defer pickBestTranscript import via dynamic to keep engine free of heavy deps at module init
+          const picked = pickFinalAlternative(alts);
+          this.finals[slot] = picked;
+          if (alts.length) handlers.onAlternatives?.(alts);
         } else {
-          interim += piece;
+          interim += result[0]?.transcript ?? "";
         }
       }
+      void lastAlts;
       const finalText = this.finals.filter(Boolean).join(" ").trim();
       const live = [finalText, interim].filter(Boolean).join(" ").trim();
       if (live) {
@@ -277,4 +296,9 @@ export function speechLangForUi(lang: "en" | "hi" | "mr"): string {
   if (lang === "hi") return "hi-IN";
   if (lang === "mr") return "mr-IN";
   return "en-IN";
+}
+
+function pickFinalAlternative(alts: string[]): string {
+  if (alts.length === 0) return "";
+  return pickBestTranscript(alts).text;
 }

@@ -2,8 +2,15 @@ import enWords from "@/data/number-words.en.json";
 import hiWords from "@/data/number-words.hi.json";
 import mrWords from "@/data/number-words.mr.json";
 
+export type SizeSlots = {
+  id_mm: number | null;
+  od_mm: number | null;
+  width_mm: number | null;
+};
+
 export type NormalizeResult = {
   text: string;
+  slots: SizeSlots;
   conversions: Array<{ original: string; mm: number; note: string }>;
   unknowns: string[];
   unclear: string[];
@@ -45,7 +52,7 @@ const MAX_MM = 1000;
 /** Placeholder so parseQuery keeps later dimensions in the correct slot. */
 export const UNCLEAR_SLOT = "?";
 
-const EXTRA_SEPARATORS = [
+const HARD_SEPARATORS = [
   "बाय",
   "बाई",
   "by",
@@ -61,6 +68,9 @@ const EXTRA_SEPARATORS = [
   "गुणा",
 ];
 
+/** Soft separators: only when they form slot-sep-slot-sep-slot with no hard separators. */
+const SOFT_SEPARATORS = ["बाहेर", "बाहर"];
+
 const FILLERS = [
   "मला",
   "मुझे",
@@ -75,6 +85,7 @@ const FILLERS = [
   "oil",
   "सील",
   "seal",
+  "sell",
   "i",
   "need",
   "want",
@@ -116,10 +127,14 @@ function isPoint(token: string): boolean {
   return TABLES.some((t) => t.point.map((p) => p.toLowerCase()).includes(key));
 }
 
-function isSeparator(token: string): boolean {
+function isHardSeparator(token: string): boolean {
   const key = token.toLowerCase();
-  if (EXTRA_SEPARATORS.map((s) => s.toLowerCase()).includes(key)) return true;
+  if (HARD_SEPARATORS.map((s) => s.toLowerCase()).includes(key)) return true;
   return TABLES.some((t) => t.separators.map((s) => s.toLowerCase()).includes(key));
+}
+
+function isSoftSeparator(token: string): boolean {
+  return SOFT_SEPARATORS.includes(token);
 }
 
 function isInch(token: string): boolean {
@@ -144,74 +159,58 @@ function digitCount(raw: string): number {
   return (raw.match(/\d/g) ?? []).length;
 }
 
-/**
- * Convert spoken / Devanagari size phrases into digit form for parseQuery.
- * Never guesses unknown or unclear tokens (S4, L5).
- */
-export function normalizeSpokenSizes(raw: string): NormalizeResult {
+type SlotValue = { value: number | null; unclear: string[]; conversions: NormalizeResult["conversions"] };
+
+/** Parse one slot's tokens into a single mm value or unclear (never guess). */
+function parseSlotTokens(tokens: string[]): SlotValue {
   const conversions: NormalizeResult["conversions"] = [];
-  const unknowns: string[] = [];
   const unclear: string[] = [];
-  let text = normalizeDigits(raw.trim());
+  if (tokens.length === 0) {
+    return { value: null, unclear: [], conversions };
+  }
 
-  text = text
-    .replace(/[×✕✱]/g, " x ")
-    .replace(/\*/g, " x ");
+  // Compact 35x55 style inside one slot is not a single dimension — treat as unclear content
+  const joined = tokens.join(" ");
 
-  const tokens = text
-    .split(/[\s,\/]+/)
-    .map((t) => t.trim())
-    .filter(Boolean)
-    .filter((t) => !isFiller(t));
-
-  const out: string[] = [];
   let i = 0;
-
-  const pushValidMm = (value: number, sourceLabel?: string) => {
-    if (!isValidMm(value)) {
-      unclear.push(sourceLabel ?? String(value));
-      out.push(UNCLEAR_SLOT);
-      return;
-    }
-    out.push(String(value));
-  };
+  let value: number | null = null;
+  const leftover: string[] = [];
 
   while (i < tokens.length) {
     const tok = tokens[i] ?? "";
 
-    if (isSeparator(tok)) {
-      out.push("x");
-      i += 1;
-      continue;
-    }
-
     if (/^\d+(?:\.\d+)?$/.test(tok)) {
       if (digitCount(tok) > 4) {
         unclear.push(tok);
-        out.push(UNCLEAR_SLOT);
         i += 1;
         if (tokens[i] && isInch(tokens[i]!)) i += 1;
         continue;
       }
-      const value = Number(tok);
+      const num = Number(tok);
       const next = tokens[i + 1] ?? "";
       if (next && isInch(next)) {
-        const mm = Math.round(value * INCH_TO_MM * 1000) / 1000;
+        const mm = Math.round(num * INCH_TO_MM * 1000) / 1000;
         if (isValidMm(mm)) {
           conversions.push({
-            original: `${value} inch`,
+            original: `${num} inch`,
             mm,
             note: `1 inch = 25.4 mm → ${mm} mm`,
           });
-          out.push(String(mm));
+          if (value === null) value = mm;
+          else leftover.push(tok, next);
         } else {
           unclear.push(`${tok} ${next}`);
-          out.push(UNCLEAR_SLOT);
         }
         i += 2;
         continue;
       }
-      pushValidMm(value, tok);
+      if (!isValidMm(num)) {
+        unclear.push(tok);
+      } else if (value === null) {
+        value = num;
+      } else {
+        leftover.push(tok);
+      }
       i += 1;
       continue;
     }
@@ -220,30 +219,32 @@ export function normalizeSpokenSizes(raw: string): NormalizeResult {
       const next = tokens[i + 1] ?? "";
       const base = lookupWord(next);
       if (base === null) {
-        unknowns.push(tok);
+        unclear.push(tok);
         i += 1;
         continue;
       }
-      pushValidMm(base + 0.5, `${tok} ${next}`);
+      const mm = base + 0.5;
+      if (!isValidMm(mm)) unclear.push(`${tok} ${next}`);
+      else if (value === null) value = mm;
+      else leftover.push(tok, next);
       i += 2;
       continue;
     }
 
-    if (isPoint(tok)) {
+    if (isPoint(tok) && value !== null) {
       const next = tokens[i + 1] ?? "";
       const frac = lookupWord(next) ?? (/^\d+$/.test(next) ? Number(next) : null);
-      const prev = out[out.length - 1];
-      if (frac === null || prev === undefined || prev === UNCLEAR_SLOT || Number.isNaN(Number(prev))) {
-        unknowns.push(tok);
+      if (frac === null) {
+        unclear.push(tok);
         i += 1;
         continue;
       }
-      const value = Number(prev) + frac / 10;
-      if (!isValidMm(value)) {
-        unclear.push(String(value));
-        out[out.length - 1] = UNCLEAR_SLOT;
+      const mm = value + frac / 10;
+      if (!isValidMm(mm)) {
+        unclear.push(String(mm));
+        value = null;
       } else {
-        out[out.length - 1] = String(value);
+        value = mm;
       }
       i += 2;
       continue;
@@ -254,86 +255,302 @@ export function normalizeSpokenSizes(raw: string): NormalizeResult {
       const next = tokens[i + 1] ?? "";
       const nextVal = lookupWord(next);
       const isTens = TABLES.some((t) => tok.toLowerCase() in t.tens);
+      let mm: number | null = compound;
+      let consumed = 1;
       if (isTens && nextVal !== null && nextVal < 10) {
-        pushValidMm(compound + nextVal, `${tok} ${next}`);
-        i += 2;
-        continue;
-      }
-      if (isHundred(next)) {
-        pushValidMm(compound * 100, `${tok} ${next}`);
-        i += 2;
-        continue;
-      }
-      if (isHundred(tok)) {
-        unknowns.push(tok);
+        mm = compound + nextVal;
+        consumed = 2;
+      } else if (isHundred(next)) {
+        mm = compound * 100;
+        consumed = 2;
+      } else if (isHundred(tok)) {
+        unclear.push(tok);
         i += 1;
         continue;
-      }
-      const maybeInch = tokens[i + 1] ?? "";
-      if (maybeInch && isInch(maybeInch)) {
-        const mm = Math.round(compound * INCH_TO_MM * 1000) / 1000;
-        if (isValidMm(mm)) {
+      } else if (next && isInch(next)) {
+        const converted = Math.round(compound * INCH_TO_MM * 1000) / 1000;
+        if (isValidMm(converted)) {
           conversions.push({
             original: `${compound} inch`,
-            mm,
-            note: `1 inch = 25.4 mm → ${mm} mm`,
+            mm: converted,
+            note: `1 inch = 25.4 mm → ${converted} mm`,
           });
-          out.push(String(mm));
+          mm = converted;
+          consumed = 2;
         } else {
-          unclear.push(`${tok} ${maybeInch}`);
-          out.push(UNCLEAR_SLOT);
+          unclear.push(`${tok} ${next}`);
+          i += 2;
+          continue;
         }
-        i += 2;
-        continue;
       }
-      pushValidMm(compound, tok);
-      i += 1;
+      if (mm === null || !isValidMm(mm)) {
+        unclear.push(consumed === 2 ? `${tok} ${next}` : tok);
+      } else if (value === null) {
+        value = mm;
+      } else {
+        leftover.push(...tokens.slice(i, i + consumed));
+      }
+      i += consumed;
       continue;
     }
 
     if (isInch(tok) || isHundred(tok)) {
-      unknowns.push(tok);
-      i += 1;
-      continue;
-    }
-
-    if (/\d/.test(tok) && /[xX×*]/.test(tok)) {
-      out.push(tok);
-      i += 1;
-      continue;
-    }
-
-    if (/\d/.test(tok) && digitCount(tok) > 4) {
       unclear.push(tok);
-      out.push(UNCLEAR_SLOT);
       i += 1;
       continue;
     }
 
-    if (/\d/.test(tok)) {
-      out.push(tok);
-      i += 1;
-      continue;
-    }
-
-    unknowns.push(tok);
+    // Never map misheard words to numbers
+    unclear.push(tok);
     i += 1;
   }
 
-  const hasDimension = out.some((t) => /^\d+(?:\.\d+)?$/.test(t));
-  // Only keep conversions when at least one valid dimension remains
-  const finalConversions = hasDimension ? conversions : [];
-  // If the only slots are unclear placeholders, drop them so parse sees empty
-  const cleaned = hasDimension
-    ? out
-    : out.filter((t) => t !== UNCLEAR_SLOT && t !== "x");
+  for (const t of leftover) {
+    if (!unclear.includes(t)) unclear.push(t);
+  }
+
+  // Multiple competing values in one slot → keep none (unknown), list tokens
+  if (leftover.length > 0 && value !== null) {
+    unclear.unshift(joined);
+    return { value: null, unclear: [...new Set(unclear)], conversions: [] };
+  }
+
+  return { value, unclear: [...new Set(unclear)], conversions };
+}
+
+function useSoftSeparators(tokens: string[]): boolean {
+  const softCount = tokens.filter(isSoftSeparator).length;
+  const hardCount = tokens.filter(isHardSeparator).length;
+  if (hardCount > 0) return false;
+  if (softCount !== 2) return false;
+  // Pattern: slot, sep, slot, sep, slot — separators not at ends, alternating
+  const indices = tokens
+    .map((t, i) => (isSoftSeparator(t) ? i : -1))
+    .filter((i) => i >= 0);
+  if (indices.length !== 2) return false;
+  const [a, b] = indices as [number, number];
+  return a > 0 && b > a + 1 && b < tokens.length - 1;
+}
+
+function splitIntoSlotTokenLists(tokens: string[]): string[][] {
+  const soft = useSoftSeparators(tokens);
+  const slots: string[][] = [[]];
+  for (const tok of tokens) {
+    const sep = isHardSeparator(tok) || (soft && isSoftSeparator(tok));
+    if (sep) {
+      slots.push([]);
+      continue;
+    }
+    // Soft separators when not in pattern: ignore (do not become unclear noise in a slot)
+    if (isSoftSeparator(tok)) continue;
+    slots[slots.length - 1]!.push(tok);
+  }
+  return slots;
+}
+
+function slotsFromValues(values: Array<number | null>): SizeSlots {
+  return {
+    id_mm: values[0] ?? null,
+    od_mm: values[1] ?? null,
+    width_mm: values[2] ?? null,
+  };
+}
+
+function textFromSlots(slots: SizeSlots): string {
+  const parts = [slots.id_mm, slots.od_mm, slots.width_mm].map((v) =>
+    v === null ? UNCLEAR_SLOT : String(v),
+  );
+  // Keep positional text whenever any slot was identified (including all-unknown triple)
+  return `${parts[0]} x ${parts[1]} x ${parts[2]}`;
+}
+
+/**
+ * Convert spoken / Devanagari size phrases into ordered ID / OD / Width slots.
+ * Never guesses unknown or unclear tokens (S4, L5). Positions do not shift.
+ */
+export function normalizeSpokenSizes(raw: string): NormalizeResult {
+  let text = normalizeDigits(raw.trim());
+  text = text
+    .replace(/[×✕✱]/g, " x ")
+    .replace(/\*/g, " x ");
+
+  // Explicit labels: ID … OD … width …
+  const labeled = text.match(
+    /(?:\bid\b|\bID\b)\s*[:=]?\s*(\d+(?:\.\d+)?).*?(?:\bod\b|\bOD\b)\s*[:=]?\s*(\d+(?:\.\d+)?).*?(?:width|w)\s*[:=]?\s*(\d+(?:\.\d+)?)/i,
+  );
+  if (labeled) {
+    const id = Number(labeled[1]);
+    const od = Number(labeled[2]);
+    const width = Number(labeled[3]);
+    const slots = {
+      id_mm: isValidMm(id) ? id : null,
+      od_mm: isValidMm(od) ? od : null,
+      width_mm: isValidMm(width) ? width : null,
+    };
+    const unclear: string[] = [];
+    if (!isValidMm(id)) unclear.push(labeled[1]!);
+    if (!isValidMm(od)) unclear.push(labeled[2]!);
+    if (!isValidMm(width)) unclear.push(labeled[3]!);
+    return {
+      text: textFromSlots(slots),
+      slots,
+      conversions: [],
+      unknowns: [],
+      unclear,
+    };
+  }
+
+  // Expand compact size tokens like 35x55x7 into separated tokens before slotting
+  const rough = text
+    .split(/[\s,\/]+/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+  const tokens: string[] = [];
+  for (const t of rough) {
+    if (isFiller(t)) continue;
+    if (/\d/.test(t) && /[xX×*]/.test(t)) {
+      const parts = t.split(/[xX×*]+/).filter(Boolean);
+      for (let p = 0; p < parts.length; p += 1) {
+        tokens.push(parts[p]!);
+        if (p < parts.length - 1) tokens.push("x");
+      }
+      continue;
+    }
+    tokens.push(t);
+  }
+
+  // No separators: try up to three number-like tokens in order (space-separated sizes)
+  const hardOrSoft =
+    tokens.some(isHardSeparator) || useSoftSeparators(tokens);
+
+  let slotLists: string[][];
+  if (hardOrSoft) {
+    slotLists = splitIntoSlotTokenLists(tokens);
+  } else {
+    // Ignore lone soft separators already filtered in split; here just group as sequential number tokens
+    const filtered = tokens.filter((t) => !isSoftSeparator(t));
+    // Parse as a stream of values without separators — take first three values found
+    const values: Array<number | null> = [];
+    const unclear: string[] = [];
+    const conversions: NormalizeResult["conversions"] = [];
+    let i = 0;
+    while (i < filtered.length && values.length < 3) {
+      const chunk: string[] = [];
+      // Consume one number phrase
+      if (isHalfPrefix(filtered[i]!)) {
+        chunk.push(filtered[i]!, filtered[i + 1] ?? "");
+        i += filtered[i + 1] ? 2 : 1;
+      } else if (lookupWord(filtered[i]!) !== null) {
+        const isTens = TABLES.some((t) => filtered[i]!.toLowerCase() in t.tens);
+        const next = filtered[i + 1];
+        const nextVal = next ? lookupWord(next) : null;
+        if (isTens && nextVal !== null && nextVal < 10) {
+          chunk.push(filtered[i]!, next!);
+          i += 2;
+        } else if (next && isHundred(next)) {
+          chunk.push(filtered[i]!, next);
+          i += 2;
+        } else if (next && isInch(next)) {
+          chunk.push(filtered[i]!, next);
+          i += 2;
+        } else {
+          chunk.push(filtered[i]!);
+          i += 1;
+        }
+      } else if (/^\d+(?:\.\d+)?$/.test(filtered[i]!)) {
+        if (filtered[i + 1] && isInch(filtered[i + 1]!)) {
+          chunk.push(filtered[i]!, filtered[i + 1]!);
+          i += 2;
+        } else {
+          chunk.push(filtered[i]!);
+          i += 1;
+        }
+      } else {
+        unclear.push(filtered[i]!);
+        i += 1;
+        continue;
+      }
+      const parsed = parseSlotTokens(chunk.filter(Boolean));
+      values.push(parsed.value);
+      unclear.push(...parsed.unclear);
+      conversions.push(...parsed.conversions);
+    }
+    while (i < filtered.length) {
+      if (!isSoftSeparator(filtered[i]!)) unclear.push(filtered[i]!);
+      i += 1;
+    }
+    const slots = slotsFromValues(values);
+    const hasAny = values.some((v) => v !== null) || values.length > 0;
+    return {
+      text: hasAny || unclear.length ? textFromSlots(slots) : "",
+      slots,
+      conversions: slots.id_mm || slots.od_mm || slots.width_mm ? conversions : [],
+      unknowns: [],
+      unclear: [...new Set(unclear)],
+    };
+  }
+
+  // Drop empty leading/trailing from accidental separator edges, but keep middle empties as unknown slots
+  while (slotLists.length > 0 && slotLists[0]!.length === 0) slotLists.shift();
+  while (slotLists.length > 0 && slotLists[slotLists.length - 1]!.length === 0) slotLists.pop();
+
+  const unclear: string[] = [];
+  const conversions: NormalizeResult["conversions"] = [];
+  const values: Array<number | null> = [];
+
+  for (const slotTokens of slotLists.slice(0, 3)) {
+    const parsed = parseSlotTokens(slotTokens);
+    values.push(parsed.value);
+    unclear.push(...parsed.unclear);
+    // If slot had tokens but no value, those tokens are already in unclear
+    if (slotTokens.length > 0 && parsed.value === null && parsed.unclear.length === 0) {
+      unclear.push(...slotTokens);
+    }
+    conversions.push(...parsed.conversions);
+  }
+
+  const slots = slotsFromValues(values);
+  const hasDimension = [slots.id_mm, slots.od_mm, slots.width_mm].some((v) => v !== null);
 
   return {
-    text: cleaned.join(" "),
-    conversions: finalConversions,
-    unknowns,
-    unclear,
+    text: slotLists.length > 0 ? textFromSlots(slots) : "",
+    slots,
+    conversions: hasDimension ? conversions : [],
+    unknowns: [],
+    unclear: [...new Set(unclear)],
   };
+}
+
+export function countValidSlots(slots: SizeSlots): number {
+  return [slots.id_mm, slots.od_mm, slots.width_mm].filter((v) => v !== null).length;
+}
+
+export function hasThreeValidSlots(slots: SizeSlots): boolean {
+  return countValidSlots(slots) === 3;
+}
+
+/**
+ * Prefer the highest-ranked alternative that parses to three valid slots.
+ * Never picks an alternative that requires guessing.
+ */
+export function pickBestTranscript(alternatives: string[]): {
+  text: string;
+  result: NormalizeResult;
+  index: number;
+} {
+  const list = alternatives.map((t) => t.trim()).filter(Boolean);
+  if (list.length === 0) {
+    const empty = normalizeSpokenSizes("");
+    return { text: "", result: empty, index: 0 };
+  }
+  for (let i = 0; i < list.length; i += 1) {
+    const result = normalizeSpokenSizes(list[i]!);
+    if (hasThreeValidSlots(result.slots)) {
+      return { text: list[i]!, result, index: i };
+    }
+  }
+  const result = normalizeSpokenSizes(list[0]!);
+  return { text: list[0]!, result, index: 0 };
 }
 
 export function looksNonEnglishSpeech(raw: string): boolean {

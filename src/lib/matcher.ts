@@ -129,9 +129,8 @@ function toResult(
 export function matchText(rawText: string): MatchResponse {
   const lang = detectLanguage(rawText);
   const normalized = normalizeSpokenSizes(rawText);
-  const query = parseQuery(normalized.text);
-  // Preserve buyer raw text; dimensions come from normalized parse
-  query.raw_text = rawText;
+  // Ordered slots from the normalizer so unclear middle slots do not shift
+  const query = { ...normalized.slots, raw_text: rawText };
   const missing = missingDimensions(query);
   if (missing.length > 0) {
     return {

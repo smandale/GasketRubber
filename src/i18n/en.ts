@@ -23,13 +23,18 @@ export const en = {
   privacy_notice:
     "Speech is processed by your browser's speech service. Do not say anything private.",
   mic_type_hint: "Voice is not available in this browser. Type the size in the box above.",
+  mic_size_tip:
+    "Tip: say the sizes in English or digit by digit, for example 'thirty five by fifty five by seven'.",
   ask_input_language: "Which language was that? Choose हिंदी or मराठी (or English).",
+  speak_again_in: "Speak again in:",
+  unclear_please_type: "We could not understand: {words}. Please type those sizes.",
   understood_sentence_as: "We understood your sentence as: {lang}",
   mixed_language_note: "Mixed wording detected; we used the marker language.",
   display_lang_hint: "Page labels",
   transcript_label: "Transcript (editable)",
   understood_prefix: "We understood:",
   understood_suffix: "Is this correct?",
+  missing_slot_note: "Missing: {slots}.",
   could_not_read_sizes:
     "We could not read the sizes. Please type them in the boxes, or speak again.",
   unclear_ignored: "We heard '{token}' and ignored it, because it is not a valid size.",
