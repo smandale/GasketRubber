@@ -57,4 +57,17 @@ describe("normalizeSpokenSizes + parseQuery", () => {
     expect(res.type).toBe("results");
     if (res.type === "results") expect(res.state).toBe("exact_dimensional_match");
   });
+
+  it("strips Marathi/Hindi/English fillers and parses sizes", () => {
+    const phrases = [
+      "मला ऑइल सील 35 बाय 55 बाय 7 हवा",
+      "मला oil seal 35 by 55 by 7 हवा",
+      "मला ऑइल सील पस्तीस बाय पंचावन्न बाय सात पाहिजे",
+      "मुझे ऑयल सील पैंतीस बाई पचपन बाई सात चाहिए",
+      "I need oil seal 35 by 55 by 7",
+    ];
+    for (const phrase of phrases) {
+      expect(dims(phrase), phrase).toMatchObject({ id_mm: 35, od_mm: 55, width_mm: 7 });
+    }
+  });
 });

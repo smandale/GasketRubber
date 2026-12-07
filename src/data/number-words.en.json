@@ -15,6 +15,6 @@
   "hundred": "hundred",
   "point": ["point"],
   "half_prefix": [],
-  "separators": ["x", "by", "times"],
+  "separators": ["x", "by", "times", "बाय", "एक्स"],
   "inch": ["inch", "inches", "in"]
 }

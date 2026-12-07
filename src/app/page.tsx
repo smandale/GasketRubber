@@ -34,10 +34,25 @@ export default function Home() {
   const [micState, setMicState] = useState<MicState>("idle");
   const [micMessage, setMicMessage] = useState<string | null>(null);
   const engineRef = useRef<BrowserSpeechEngine | null>(null);
+  const micStateRef = useRef<MicState>("idle");
+  const langRef = useRef<Lang>(lang);
+
+  useEffect(() => {
+    micStateRef.current = micState;
+  }, [micState]);
+
+  useEffect(() => {
+    langRef.current = lang;
+    // If language changes while listening, abort.
+    if (micStateRef.current === "listening") {
+      engineRef.current?.abort();
+      setMicState("idle");
+    }
+  }, [lang]);
 
   useEffect(() => {
     engineRef.current = new BrowserSpeechEngine();
-    return () => engineRef.current?.stop();
+    return () => engineRef.current?.abort();
   }, []);
 
   const examples = useMemo(
@@ -84,6 +99,19 @@ export default function Home() {
     }
   }
 
+  function mapMicError(code: string) {
+    if (code === "unsupported") return t(langRef.current, "mic_unsupported");
+    if (code === "permission_denied") return t(langRef.current, "mic_permission");
+    if (code === "network") return t(langRef.current, "mic_network");
+    if (code === "no_speech") return t(langRef.current, "mic_no_speech");
+    if (code === "audio_capture") return t(langRef.current, "mic_audio_capture");
+    if (code === "language_not_supported") {
+      return t(langRef.current, "mic_language_not_supported");
+    }
+    if (code === "aborted") return null;
+    return t(langRef.current, "mic_error");
+  }
+
   function onMic() {
     const engine = engineRef.current;
     setMicMessage(null);
@@ -92,38 +120,50 @@ export default function Home() {
       setMicMessage(t(lang, "mic_unsupported"));
       return;
     }
-    if (micState === "listening") {
+    // Toggle: listening -> Stop
+    if (micStateRef.current === "listening" || engine.isListening()) {
       engine.stop();
-      setMicState("idle");
       return;
     }
+    setReadyToConfirm(true);
+    setTranscript("");
+    setDraft("");
     setMicState("listening");
-    engine.start(speechLangForUi(lang), {
+    engine.start(speechLangForUi(langRef.current), {
       onInterim: (text) => {
         setDraft(text);
+        setTranscript(text);
         setMicState("listening");
       },
       onFinal: (text) => {
         setMicState("processing");
         setDraft(text);
         extractFromText(text);
-        setMicState("idle");
-        engine.stop();
       },
       onError: (code) => {
+        const msg = mapMicError(code);
+        if (code === "aborted") {
+          setMicState("idle");
+          return;
+        }
         setMicState("error");
-        if (code === "unsupported") setMicMessage(t(lang, "mic_unsupported"));
-        else if (code === "permission_denied") setMicMessage(t(lang, "mic_permission"));
-        else if (code === "network") setMicMessage(t(lang, "mic_network"));
-        else if (code === "no_speech") setMicMessage(t(lang, "mic_no_speech"));
-        else setMicMessage(t(lang, "mic_error"));
+        if (msg) setMicMessage(msg);
+      },
+      onEnd: (hadText) => {
+        setMicState("idle");
+        if (!hadText) {
+          setMicMessage(t(langRef.current, "mic_missed_hint"));
+        }
       },
     });
   }
 
+  const listeningLangLabel =
+    lang === "hi" ? t(lang, "lang_hi") : lang === "mr" ? t(lang, "lang_mr") : t(lang, "lang_en");
+
   const micLabel =
     micState === "listening"
-      ? t(lang, "mic_listening")
+      ? t(lang, "mic_stop")
       : micState === "processing"
         ? t(lang, "mic_processing")
         : micState === "error"
@@ -169,6 +209,11 @@ export default function Home() {
           >
             {micLabel}
           </button>
+          {micState === "listening" && (
+            <span className={styles.listeningLang}>
+              {t(lang, "mic_listening_in", { lang: listeningLangLabel })}
+            </span>
+          )}
         </div>
         <p className={styles.privacy}>{t(lang, "privacy_notice")}</p>
         {micMessage && <p className={styles.micMsg}>{micMessage}</p>}

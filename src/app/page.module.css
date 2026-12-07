@@ -97,6 +97,12 @@
   cursor: pointer;
 }
 
+.listeningLang {
+  font-size: 0.85rem;
+  color: var(--color-muted);
+  align-self: center;
+}
+
 .privacy {
   margin: 0;
   font-size: 0.8rem;

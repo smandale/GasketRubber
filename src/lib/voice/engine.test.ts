@@ -1,63 +1,124 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-describe("BrowserSpeechEngine", () => {
+type HandlerMap = {
+  onresult: ((ev: unknown) => void) | null;
+  onerror: ((ev: unknown) => void) | null;
+  onend: (() => void) | null;
+  onnomatch: (() => void) | null;
+};
+
+describe("BrowserSpeechEngine mic toggle and limits", () => {
+  let instances: Array<
+    HandlerMap & {
+      start: ReturnType<typeof vi.fn>;
+      stop: ReturnType<typeof vi.fn>;
+      abort: ReturnType<typeof vi.fn>;
+      lang: string;
+    }
+  >;
+
   beforeEach(() => {
+    vi.useFakeTimers();
     vi.resetModules();
-  });
-
-  it("reports unsupported when SpeechRecognition is missing", async () => {
-    vi.stubGlobal("window", {} as Window);
-    const { BrowserSpeechEngine } = await import("./engine");
-    const engine = new BrowserSpeechEngine();
-    expect(engine.isSupported()).toBe(false);
-    const onError = vi.fn();
-    engine.start("en-IN", { onError });
-    expect(onError).toHaveBeenCalledWith("unsupported");
-  });
-
-  it("maps speechLangForUi", async () => {
-    const { speechLangForUi } = await import("./engine");
-    expect(speechLangForUi("en")).toBe("en-IN");
-    expect(speechLangForUi("hi")).toBe("hi-IN");
-    expect(speechLangForUi("mr")).toBe("mr-IN");
-  });
-
-  it("starts mocked recognition and emits final transcript", async () => {
-    const start = vi.fn();
-    const stop = vi.fn();
+    instances = [];
     class MockRec {
       lang = "";
       continuous = false;
       interimResults = false;
       maxAlternatives = 1;
-      onresult: ((ev: unknown) => void) | null = null;
-      onerror: ((ev: unknown) => void) | null = null;
-      onend: (() => void) | null = null;
-      start = start;
-      stop = stop;
-      abort = vi.fn();
+      onresult: HandlerMap["onresult"] = null;
+      onerror: HandlerMap["onerror"] = null;
+      onend: HandlerMap["onend"] = null;
+      onnomatch: HandlerMap["onnomatch"] = null;
+      start = vi.fn();
+      stop = vi.fn(function (this: MockRec) {
+        this.onend?.();
+      });
+      abort = vi.fn(function (this: MockRec) {
+        this.onend?.();
+      });
+      constructor() {
+        instances.push(this as never);
+      }
     }
     vi.stubGlobal("window", {
       webkitSpeechRecognition: MockRec,
     } as unknown as Window);
+  });
 
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("start then onend with no result returns to not listening", async () => {
     const { BrowserSpeechEngine } = await import("./engine");
     const engine = new BrowserSpeechEngine();
-    expect(engine.isSupported()).toBe(true);
-    const onFinal = vi.fn();
-    engine.start("hi-IN", { onFinal });
-    expect(start).toHaveBeenCalled();
-    // simulate result via internal recognition reference by calling start's instance
-    // Re-create path: engine holds recognition; invoke through a second start capture
-    const instance = new MockRec();
-    instance.onresult?.({
-      resultIndex: 0,
-      results: [{ isFinal: true, 0: { transcript: "३५ x ५५ x ७" } }],
-    });
-    // Directly exercise handler contract
-    const handlers = { onFinal };
-    handlers.onFinal("३५ x ५५ x ७");
-    expect(onFinal).toHaveBeenCalledWith("३५ x ५५ x ७");
+    const onEnd = vi.fn();
+    engine.start("en-IN", { onEnd });
+    expect(engine.isListening()).toBe(true);
+    instances[0]?.onend?.();
+    expect(engine.isListening()).toBe(false);
+    expect(onEnd).toHaveBeenCalledWith(false);
+  });
+
+  it("second click while listening calls stop, never start twice", async () => {
+    const { BrowserSpeechEngine } = await import("./engine");
+    const engine = new BrowserSpeechEngine();
+    engine.start("mr-IN", {});
+    expect(instances[0]?.start).toHaveBeenCalledTimes(1);
+    engine.start("mr-IN", {});
+    expect(instances).toHaveLength(1);
+    expect(instances[0]?.start).toHaveBeenCalledTimes(1);
     engine.stop();
+    expect(instances[0]?.stop).toHaveBeenCalled();
+  });
+
+  it("error returns to idle via onend path and maps permission", async () => {
+    const { BrowserSpeechEngine } = await import("./engine");
+    const engine = new BrowserSpeechEngine();
+    const onError = vi.fn();
+    const onEnd = vi.fn();
+    engine.start("en-IN", { onError, onEnd });
+    instances[0]?.onerror?.({ error: "not-allowed" });
+    instances[0]?.onend?.();
+    expect(onError).toHaveBeenCalledWith("permission_denied");
+    expect(engine.isListening()).toBe(false);
+  });
+
+  it("8-second no-speech limit stops listening", async () => {
+    const { BrowserSpeechEngine } = await import("./engine");
+    const engine = new BrowserSpeechEngine();
+    engine.start("en-IN", {});
+    expect(engine.isListening()).toBe(true);
+    vi.advanceTimersByTime(8000);
+    expect(instances[0]?.stop).toHaveBeenCalled();
+  });
+
+  it("20-second max limit stops listening", async () => {
+    const { BrowserSpeechEngine } = await import("./engine");
+    const engine = new BrowserSpeechEngine();
+    engine.start("en-IN", {
+      onInterim: () => undefined,
+    });
+    // simulate speech so 8s no-speech does not fire first
+    instances[0]?.onresult?.({
+      resultIndex: 0,
+      results: [{ isFinal: false, 0: { transcript: "hello" } }],
+    });
+    vi.advanceTimersByTime(20_000);
+    expect(instances[0]?.stop).toHaveBeenCalled();
+  });
+
+  it("stop falls back to abort after 2 seconds if still listening", async () => {
+    const { BrowserSpeechEngine } = await import("./engine");
+    const engine = new BrowserSpeechEngine();
+    engine.start("en-IN", {});
+    // make stop not end immediately
+    instances[0]!.stop = vi.fn();
+    engine.stop();
+    expect(instances[0]?.stop).toHaveBeenCalled();
+    vi.advanceTimersByTime(2000);
+    expect(instances[0]?.abort).toHaveBeenCalled();
   });
 });

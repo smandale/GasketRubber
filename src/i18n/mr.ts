@@ -8,13 +8,19 @@ export const mr: Dictionary = {
   search: "आकार तयार करा", // TODO_CONFIRM
   search_sizes: "या आकारांनी शोधा", // TODO_CONFIRM
   mic_idle: "माइक", // TODO_CONFIRM
+  mic_stop: "थांबा", // TODO_CONFIRM
   mic_listening: "ऐकत आहे…", // TODO_CONFIRM
+  mic_listening_in: "{lang} मध्ये ऐकत आहे", // TODO_CONFIRM
   mic_processing: "प्रक्रिया सुरू…", // TODO_CONFIRM
   mic_error: "माइक त्रुटी", // TODO_CONFIRM
   mic_unsupported: "या ब्राउझरमध्ये आवाज समर्थित नाही. कृपया आकार लिहा.", // TODO_CONFIRM
   mic_permission: "मायक्रोफोन परवानगी नाकारली. कृपया आकार लिहा.", // TODO_CONFIRM
   mic_network: "स्पीच ओळखीत नेटवर्क त्रुटी. कृपया आकार लिहा.", // TODO_CONFIRM
   mic_no_speech: "आवाज ऐकू आला नाही. पुन्हा प्रयत्न करा किंवा लिहा.", // TODO_CONFIRM
+  mic_audio_capture: "मायक्रोफोन सापडला नाही. कृपया आकार लिहा.", // TODO_CONFIRM
+  mic_language_not_supported: "ही भाषा येथे समर्थित नाही. दुसरा ब्राउझर वापरा किंवा लिहा.", // TODO_CONFIRM
+  mic_missed_hint:
+    "समजले नाही. हिंदी किंवा मराठी बोलत असाल तर आधी हिंदी किंवा मराठी निवडा, मग पुन्हा प्रयत्न करा.", // TODO_CONFIRM
   privacy_notice:
     "बोलणे तुमच्या ब्राउझर विक्रेत्याच्या सेवेद्वारे प्रक्रिया होते. खाजगी गोष्टी बोलू नका.", // TODO_CONFIRM
   transcript_label: "ट्रान्सक्रिप्ट (संपादनयोग्य)", // TODO_CONFIRM

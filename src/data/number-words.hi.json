@@ -61,6 +61,6 @@
   "hundred": "सौ",
   "point": ["दशमलव", "पॉइंट", "point"],
   "half_prefix": ["साढ़े", "साढे"],
-  "separators": ["x", "बाई", "by", "गुणा"],
+  "separators": ["x", "बाई", "बाय", "by", "गुणा", "एक्स"],
   "inch": ["इंच", "inch", "inches"]
 }

@@ -36,5 +36,11 @@ Privacy: speech goes to the browser vendor. Do not say private information.
 | 28 | MR | तीस गुणिले पन्नास गुणिले सात | | | | | | |
 | 29 | MR | साडे सात | | | | | | |
 | 30 | MR | दोन इंच | | | | | | |
+| 31 | EN→MR mix | Select **मराठी**, then say: मला oil seal 35 by 55 by 7 | | | | | | |
+| 32 | MR | मला ऑइल सील 35 बाय 55 बाय 7 हवा | | | | | | |
+| 33 | MR | मला ऑइल सील पस्तीस बाय पंचावन्न बाय सात पाहिजे | | | | | | |
+| 34 | HI | मुझे ऑयल सील पैंतीस बाई पचपन बाई सात चाहिए | | | | | | |
+| 35 | EN | I need oil seal 35 by 55 by 7 | | | | | | |
+| 36 | EN | Mic toggle: start, then press **Stop** within 2s (must return to idle) | | | | | | |
 
-Notes for testers: after speaking, edit transcript/fields if needed, then press **Search these sizes**. Mark Correct only if final confirmed sizes match the intended mm values.
+Notes for testers: after speaking, edit transcript/fields if needed, then press **Search these sizes**. Mark Correct only if final confirmed sizes match the intended mm values. Select the matching language toggle before speaking Hindi or Marathi.

@@ -41,6 +41,27 @@ const DEVANAGARI_DIGITS: Record<string, string> = {
 
 const INCH_TO_MM = 25.4;
 
+const EXTRA_SEPARATORS = ["बाय", "by", "x", "×", "*", "एक्स", "बाई", "गुणिले", "गुणा"];
+
+const FILLERS = [
+  "मला",
+  "मुझे",
+  "हवा",
+  "हवे",
+  "हवी",
+  "पाहिजे",
+  "चाहिए",
+  "please",
+  "ऑइल",
+  "ऑयल",
+  "oil",
+  "सील",
+  "seal",
+  "i",
+  "need",
+  "want",
+];
+
 function normalizeDigits(input: string): string {
   return input.replace(/[०-९]/g, (d) => DEVANAGARI_DIGITS[d] ?? d);
 }
@@ -71,7 +92,7 @@ function isPoint(token: string): boolean {
 
 function isSeparator(token: string): boolean {
   const key = token.toLowerCase();
-  if (key === "x" || key === "×" || key === "*") return true;
+  if (EXTRA_SEPARATORS.map((s) => s.toLowerCase()).includes(key)) return true;
   return TABLES.some((t) => t.separators.map((s) => s.toLowerCase()).includes(key));
 }
 
@@ -85,6 +106,10 @@ function isHundred(token: string): boolean {
   return TABLES.some((t) => t.hundred.toLowerCase() === key);
 }
 
+function isFiller(token: string): boolean {
+  return FILLERS.includes(token.toLowerCase());
+}
+
 /**
  * Convert spoken / Devanagari size phrases into digit form for parseQuery.
  * Never guesses unknown tokens (S4, L5).
@@ -94,7 +119,6 @@ export function normalizeSpokenSizes(raw: string): NormalizeResult {
   const unknowns: string[] = [];
   let text = normalizeDigits(raw.trim());
 
-  // Normalize separators early
   text = text
     .replace(/[×✕✱]/g, " x ")
     .replace(/\*/g, " x ");
@@ -102,7 +126,8 @@ export function normalizeSpokenSizes(raw: string): NormalizeResult {
   const tokens = text
     .split(/[\s,\/]+/)
     .map((t) => t.trim())
-    .filter(Boolean);
+    .filter(Boolean)
+    .filter((t) => !isFiller(t));
 
   const out: string[] = [];
   let i = 0;
@@ -116,7 +141,7 @@ export function normalizeSpokenSizes(raw: string): NormalizeResult {
     }
 
     if (/^\d+(?:\.\d+)?$/.test(tok)) {
-      let value = Number(tok);
+      const value = Number(tok);
       const next = tokens[i + 1] ?? "";
       if (next && isInch(next)) {
         const mm = Math.round(value * INCH_TO_MM * 1000) / 1000;
@@ -139,7 +164,6 @@ export function normalizeSpokenSizes(raw: string): NormalizeResult {
       const base = lookupWord(next);
       if (base === null) {
         unknowns.push(tok);
-        out.push(tok);
         i += 1;
         continue;
       }
@@ -154,7 +178,6 @@ export function normalizeSpokenSizes(raw: string): NormalizeResult {
       const prev = out[out.length - 1];
       if (frac === null || prev === undefined || Number.isNaN(Number(prev))) {
         unknowns.push(tok);
-        out.push(tok);
         i += 1;
         continue;
       }
@@ -165,7 +188,6 @@ export function normalizeSpokenSizes(raw: string): NormalizeResult {
 
     const compound = lookupWord(tok);
     if (compound !== null) {
-      // tens + unit: thirty five
       const next = tokens[i + 1] ?? "";
       const nextVal = lookupWord(next);
       const isTens = TABLES.some((t) => tok.toLowerCase() in t.tens);
@@ -174,22 +196,15 @@ export function normalizeSpokenSizes(raw: string): NormalizeResult {
         i += 2;
         continue;
       }
-      // hundred pattern: one hundred
       if (isHundred(next)) {
         out.push(String(compound * 100));
         i += 2;
         continue;
       }
-      const afterHundred = tokens[i + 1] ?? "";
       if (isHundred(tok)) {
         unknowns.push(tok);
-        out.push(tok);
         i += 1;
         continue;
-      }
-      // inch after spoken number
-      if (afterHundred && isInch(afterHundred) && !isTens) {
-        // handled below via next token check after push? do now if next is inch
       }
       const maybeInch = tokens[i + 1] ?? "";
       if (maybeInch && isInch(maybeInch)) {
@@ -209,22 +224,20 @@ export function normalizeSpokenSizes(raw: string): NormalizeResult {
     }
 
     if (isInch(tok) || isHundred(tok)) {
-      // stray unit words without a number
       unknowns.push(tok);
       i += 1;
       continue;
     }
 
-    // Keep Latin product words like "oil"/"seal"; flag unknown script number-words
-    if (/^[a-zA-Z]+$/.test(tok)) {
+    // Keep digit-bearing tokens (e.g. "35x56x7") for parseQuery; never invent numbers.
+    if (/\d/.test(tok)) {
       out.push(tok);
       i += 1;
       continue;
     }
 
-    // Devanagari or other tokens we cannot map
+    // Unknown spoken word — do not guess a number; drop filler-like noise.
     unknowns.push(tok);
-    out.push(tok);
     i += 1;
   }
 
