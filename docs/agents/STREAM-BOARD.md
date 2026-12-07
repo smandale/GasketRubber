@@ -10,6 +10,7 @@
 | T-006 | Git and config | DONE | hanuman | `.gitignore`, `.env.example`, and `github` remote in place. |
 | T-007 | Supabase plan | DONE | brahma | `docs/infra/SUPABASE-PLAN.md`. No tables created. |
 | T-008 | Infra security review | DONE | narasimha | `docs/security/INFRA-REVIEW.md`. |
-| T-009 | Smoke-test plan | DONE | hanuman | `docs/infra/DEPLOY-SMOKE-TEST.md`. Build only after proceed. |
-| T-010 | Create Vercel project; connect repo; set Supabase region and keys | OPEN | Owner | Owner-run. Do not call Vercel or Supabase APIs. |
-| T-011 | Repository state check / GitHub push | DONE | hanuman | `main` and `dev` on https://github.com/smandale/GasketRubber.git. Origin remote left untouched. |
+| T-009 | Smoke-test app | DONE | hanuman | Home + `/api/health` built after owner `proceed`. Redeploy on Vercel to verify. |
+| T-010 | Create Vercel project; connect repo; set Supabase region and keys | DONE | Owner | Vercel `gasket-rubber`; env vars set; Supabase Mumbai confirmed. |
+| T-011 | Repository state check / GitHub push | DONE | hanuman | `main` and `dev` on https://github.com/smandale/GasketRubber.git. |
+| T-012 | Smoke deploy verification | OPEN | Owner | After push: open `https://gasket-rubber.vercel.app/api/health` and confirm `{ "ok": true }`. |

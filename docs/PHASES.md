@@ -13,7 +13,8 @@ A phase is done only when yama writes `PASS` in `docs/qa/phase-N.md` or the owne
   - Smoke-test plan only: `docs/infra/DEPLOY-SMOKE-TEST.md` (hanuman); build after proceed.
   - Owner: create Vercel project, connect repo, set Supabase region/keys (T-010).
   - Repository state check against `https://github.com/smandale/GasketRubber` (T-011).
-- Proceed gate once: stop until the owner types `proceed`.
+- Proceed gate once: owner typed `proceed` (Phase 0 foundation cleared for smoke app).
+- Smoke app (home + `/api/health`) ships after proceed; owner verifies on Vercel (T-012).
 
 ## Phase 1 - Catalogue and matching engine
 - Catalogue schema and product data foundation.
