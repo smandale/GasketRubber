@@ -32,6 +32,14 @@ export const mr: Dictionary = {
     "टीप: आकार इंग्रजीत किंवा अंक-दर-अंक बोला, उदा. 'thirty five by fifty five by seven'.", // TODO_CONFIRM
   ask_input_language: "ती कोणती भाषा होती? हिंदी, मराठी किंवा English निवडा.", // TODO_CONFIRM
   speak_again_in: "पुन्हा बोला:", // TODO_CONFIRM
+  voice_consent_notice:
+    "या चाचणीत तुमचा व्हॉइस क्लिप ट्रान्सक्रिप्शनसाठी Google च्या सेवेकडे पाठवला जातो. खाजगी गोष्टी बोलू नका. तुम्ही लिहूही शकता.", // TODO_CONFIRM
+  voice_consent_accept: "व्हॉइस क्लिप सुरू ठेवा", // TODO_CONFIRM
+  voice_consent_decline: "टाइप किंवा ब्राउझर माइक वापरा", // TODO_CONFIRM
+  voice_audio_listening_hint: "ऐकत आहे - संपल्यावर Stop दाबा", // TODO_CONFIRM
+  voice_audio_reading: "तुमचे वाक्य वाचले जात आहे…", // TODO_CONFIRM
+  voice_audio_busy_fallback: "व्हॉइस वाचन व्यस्त आहे. ब्राउझर माइकवर बदलत आहोत.", // TODO_CONFIRM
+  voice_audio_test_banner: "अंतर्गत चाचणी: व्हॉइस क्लिप Google (मोफत स्तर) कडे पाठवले जातात", // TODO_CONFIRM
   unclear_please_type: "आम्हाला समजले नाही: {words}. कृपया ते आकार लिहा.", // TODO_CONFIRM
   understood_sentence_as: "आम्ही तुमचे वाक्य असे समजलो: {lang}", // TODO_CONFIRM
   mixed_language_note: "मिश्र शब्द आढळले; आम्ही मार्कर भाषा घेतली.", // TODO_CONFIRM
