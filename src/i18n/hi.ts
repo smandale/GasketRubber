@@ -75,6 +75,11 @@ export const hi: Dictionary = {
   extras_material: "सामग्री: {value}", // TODO_CONFIRM
   extras_profile: "प्रोफ़ाइल: {value}", // TODO_CONFIRM
   sizes_card_heading: "आकार", // TODO_CONFIRM
+  ai_assisted_note: "AI-सहायता से पढ़ा गया, कृपया पुष्टि करें", // TODO_CONFIRM
+  ai_conflict_note:
+    "स्वचालित पढ़ने में असहमति मिली। कृपया बॉक्स में आकार लिखें।", // TODO_CONFIRM
+  could_not_read_fallback:
+    "हम आकार नहीं पढ़ सके। कृपया बॉक्स में लिखें, या फिर से बोलें।", // TODO_CONFIRM
   ask_heading: "और जानकारी चाहिए", // TODO_CONFIRM
   missing_prefix: "अनुपस्थित", // TODO_CONFIRM
   not_specified: "Not specified",

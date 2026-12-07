@@ -72,6 +72,11 @@ export const en = {
   extras_material: "Material noted: {value}",
   extras_profile: "Profile noted: {value}",
   sizes_card_heading: "Sizes",
+  ai_assisted_note: "AI-assisted reading, please confirm",
+  ai_conflict_note:
+    "The automatic reading disagreed with itself. Please type the sizes in the boxes.",
+  could_not_read_fallback:
+    "We could not read the sizes. Please type them in the boxes, or speak again.",
   ask_heading: "More information needed",
   missing_prefix: "Missing",
   not_specified: "Not specified",

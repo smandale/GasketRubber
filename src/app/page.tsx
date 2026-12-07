@@ -60,6 +60,8 @@ export default function Home() {
   const [sizeRuns, setSizeRuns] = useState<SizeRun[]>([]);
   const [unassigned, setUnassigned] = useState<UnassignedNumber[]>([]);
   const [needsConfirm, setNeedsConfirm] = useState(false);
+  const [aiAssisted, setAiAssisted] = useState(false);
+  const [aiConflict, setAiConflict] = useState(false);
   const [slotSources, setSlotSources] = useState<{ id: string; od: string; width: string }>({
     id: "not given",
     od: "not given",
@@ -153,10 +155,14 @@ export default function Home() {
     }
   }
 
-  function applyParse(raw: string, forced?: DetectedLanguage, fromVoiceLang?: Lang) {
-    const detection = detectLanguage(raw);
-    const language = forced && forced !== "unknown" ? forced : detection.language;
-    const normalized = normalizeSpokenSizes(raw);
+  function applyLocalParse(
+    raw: string,
+    normalized: ReturnType<typeof normalizeSpokenSizes>,
+    language: DetectedLanguage,
+    mixed: boolean,
+    fromVoiceLang?: Lang,
+    opts?: { aiAssisted?: boolean; conflict?: boolean },
+  ) {
     const slots = normalized.slots;
     const id = toField(slots.id_mm);
     const od = toField(slots.od_mm);
@@ -171,7 +177,9 @@ export default function Home() {
     setIgnored(normalized.ignored);
     setSizeRuns(normalized.multipleRuns ? normalized.sizeRuns : []);
     setUnassigned(normalized.unassigned);
-    setNeedsConfirm(normalized.needsConfirm);
+    setNeedsConfirm(normalized.needsConfirm || Boolean(opts?.aiAssisted));
+    setAiAssisted(Boolean(opts?.aiAssisted));
+    setAiConflict(Boolean(opts?.conflict));
     setSlotSources({
       id: normalized.slotMeta.id.sourceLabel,
       od: normalized.slotMeta.od.sourceLabel,
@@ -179,15 +187,69 @@ export default function Home() {
     });
     setExtras(normalized.extras);
     setDetected(language);
-    setDetectionMixed(detection.mixed || normalized.mixedWording);
+    setDetectionMixed(mixed || normalized.mixedWording);
     setAskLanguage(language === "unknown");
     setReadyToConfirm(true);
     setResponse(null);
-    const incomplete = !hasThreeValidSlots(slots);
+    const incomplete = !hasThreeValidSlots(slots) || Boolean(opts?.conflict);
     setShowSpeakAgain(incomplete);
     if (incomplete) focusFirstEmpty(id, od, width);
-    if (fromVoiceLang && hasThreeValidSlots(slots)) {
+    if (fromVoiceLang && hasThreeValidSlots(slots) && !opts?.conflict) {
       rememberVoiceLang(fromVoiceLang);
+    }
+  }
+
+  async function applyParse(raw: string, forced?: DetectedLanguage, fromVoiceLang?: Lang) {
+    const detection = detectLanguage(raw);
+    const language = forced && forced !== "unknown" ? forced : detection.language;
+    const local = normalizeSpokenSizes(raw);
+    // Fast local paint
+    applyLocalParse(raw, local, language, detection.mixed, fromVoiceLang);
+
+    // Server rules + optional AI fallback (no-op when kill switch / key missing)
+    try {
+      const res = await fetch("/api/parse", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: raw }),
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        aiAssisted?: boolean;
+        conflict?: boolean;
+        result?: ReturnType<typeof normalizeSpokenSizes>;
+        ruleSlots?: { id_mm: number | null; od_mm: number | null; width_mm: number | null };
+        aiSlots?: { id_mm: number | null; od_mm: number | null; width_mm: number | null } | null;
+      };
+      if (!data.result) return;
+      if (data.conflict && data.ruleSlots && data.aiSlots) {
+        // Clear slots; ask buyer to type; show both readings
+        applyLocalParse(
+          raw,
+          {
+            ...data.result,
+            slots: { id_mm: null, od_mm: null, width_mm: null },
+            slotMeta: {
+              id: { value: null, source: "none", sourceLabel: "not given" },
+              od: { value: null, source: "none", sourceLabel: "not given" },
+              width: { value: null, source: "none", sourceLabel: "not given" },
+            },
+          },
+          language,
+          detection.mixed,
+          fromVoiceLang,
+          { aiAssisted: true, conflict: true },
+        );
+        return;
+      }
+      if (data.aiAssisted || data.result !== local) {
+        applyLocalParse(raw, data.result, language, detection.mixed, fromVoiceLang, {
+          aiAssisted: Boolean(data.aiAssisted),
+          conflict: false,
+        });
+      }
+    } catch {
+      // Keep local rules result; no provider names in UI
     }
   }
 
@@ -225,12 +287,12 @@ export default function Home() {
 
   function onPrepare(e?: FormEvent) {
     e?.preventDefault();
-    applyParse(draft);
+    void applyParse(draft);
   }
 
   function onChangeDetected(next: DetectedLanguage) {
     if (next === "unknown") return;
-    applyParse(transcript || draft, next);
+    void applyParse(transcript || draft, next);
   }
 
   async function onSearchConfirmed(e?: FormEvent) {
@@ -324,7 +386,7 @@ export default function Home() {
         setMicState("processing");
         const text = liveTranscriptRef.current.trim();
         if (text) {
-          applyParse(text, undefined, voiceLangRef.current);
+          void applyParse(text, undefined, voiceLangRef.current);
         } else if (!hadText) {
           setMicMessage(t(displayLangRef.current, "mic_missed_hint"));
           setShowSpeakAgain(true);
@@ -421,7 +483,7 @@ export default function Home() {
                 type="button"
                 onClick={() => {
                   setDraft(ex.value);
-                  applyParse(ex.value);
+                  void applyParse(ex.value);
                 }}
               >
                 {ex.label}: {ex.value}
@@ -439,7 +501,7 @@ export default function Home() {
               value={transcript}
               onChange={(e) => {
                 setTranscript(e.target.value);
-                applyParse(e.target.value);
+                void applyParse(e.target.value);
               }}
               rows={3}
             />
@@ -543,6 +605,12 @@ export default function Home() {
 
           <div className={styles.sizesCard}>
             <h2>{t(displayLang, "sizes_card_heading")}</h2>
+            {aiAssisted && !aiConflict && (
+              <p className={styles.aiNote}>{t(displayLang, "ai_assisted_note")}</p>
+            )}
+            {aiConflict && (
+              <p className={styles.micMsg}>{t(displayLang, "ai_conflict_note")}</p>
+            )}
             <div className={styles.dimFields}>
               <label>
                 {t(displayLang, "field_id")}
@@ -578,7 +646,7 @@ export default function Home() {
           </div>
 
           {understoodEmpty ? (
-            <p>{t(displayLang, "could_not_read_sizes")}</p>
+            <p>{t(displayLang, aiAssisted || aiConflict ? "could_not_read_fallback" : "could_not_read_sizes")}</p>
           ) : (
             <p>
               {t(displayLang, "understood_prefix")} {t(displayLang, "label_id")} {idField || "—"},{" "}

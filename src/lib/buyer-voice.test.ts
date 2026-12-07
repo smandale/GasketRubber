@@ -18,6 +18,13 @@ describe("buyer page voice UX", () => {
     }
   });
 
+  it("does not import server LLM extract in the buyer page", () => {
+    expect(pageSrc).not.toMatch(/@\/lib\/llm|GEMINI_|extractSizes/);
+    expect(pageSrc).toContain("/api/parse");
+    expect(enSrc).toContain("AI-assisted reading, please confirm");
+    expect(enSrc).not.toMatch(/Gemini|Google AI/i);
+  });
+
   it("has no progress / model download copy in English dictionary used by buyer", () => {
     expect(enSrc).not.toContain("Loading on-device speech models");
     expect(enSrc).not.toContain("Shruti on-device speech");
