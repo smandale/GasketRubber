@@ -2,6 +2,8 @@
 
 A phase is done only when yama writes `PASS` in `docs/qa/phase-N.md` or the owner sends a written waiver.
 
+**Mobile gate (M1):** Every screen is designed and tested at 360 px width first, then scaled up. A phase is not PASS unless its screens pass the mobile checks in `docs/qa/mobile-manual-test.md`.
+
 ## Phase 0 - Foundation
 - Confirm planning files and agent cards exist and are readable.
 - Mirror the agent team into Cursor rules.

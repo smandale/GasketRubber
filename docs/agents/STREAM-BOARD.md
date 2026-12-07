@@ -33,3 +33,8 @@
 | T-035 | Gemini extract + validation | DONE | bhima | `src/lib/llm/extract.ts`; kill switch `LLM_FALLBACK_ENABLED`. |
 | T-036 | AI-assisted UI confirm | DONE | arjuna | Buyer confirms AI sizes; no provider names in UI. |
 | T-037 | Gold eval script | DONE | yama | `scripts/eval-gold.ts`; results UNVERIFIED until owner runs. |
+| M1 | Mobile-first design law | CONFIRMED | Owner | Design/test at 360 px first; phase PASS needs `docs/qa/mobile-manual-test.md`. |
+| T-041 | Mobile-first design spec | DONE | chitralekha | tokens + wireframes breakpoints/touch/safe-area. |
+| T-042 | Buyer mobile layout | DONE | arjuna | Viewport, touch targets, size card stack, sticky search. |
+| T-043 | Mobile voice handling | DONE | bhima / arjuna | Lazy voice; iOS mp4; release mic on blur/lock. |
+| T-044 | Mobile Playwright + manual sheet | DONE | yama | Viewport tests; real-device UNVERIFIED. |

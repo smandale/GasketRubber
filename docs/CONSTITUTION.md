@@ -98,6 +98,7 @@ Unknown GST rates, HSN codes, seal ratings, prices, and supplier terms are marke
 - Dimensions DECIMAL in mm.
 - Every S rule and L rule has automated tests.
 - No paid service without the owner's explicit approval.
+- **M1 Mobile-first.** Every screen is designed and tested at 360 px width first, then scaled up. A phase is not PASS unless its screens pass the mobile checks in `docs/qa/mobile-manual-test.md`.
 
 ## 15. Agent authority table
 | Agent | Owns | Hard limits |
