@@ -29,7 +29,9 @@ Unknown GST rates, HSN codes, seal ratings, prices, and supplier terms are marke
 - TC-05 shipping partner and charges: TODO_CONFIRM.
 - TC-06 return, cancellation, and refund windows: TODO_CONFIRM.
 - TC-07 platform: CONFIRMED — use Shopify or WooCommerce for the store (catalogue, cart, checkout, payments, invoices), and build the seal finder (matching engine plus English, Hindi, and Marathi chat and voice) as an owned service connected to it. TC-12 (which of the two) stays OPEN.
-- TC-08 language model and speech-to-text providers: OPEN — browser speech recognition engine for the prototype; any paid service needs owner approval. LLM provider still TODO_CONFIRM.
+- TC-08 language model and speech-to-text providers: CONFIRMED — Voice: browser speech for buyers; Gemini audio transcription behind a flag for testers; Shruti on the lab page only. Text Gemini fallback stays behind `LLM_FALLBACK_ENABLED` (TC-19). Any paid upgrade needs separate owner approval.
+- TC-21 Gemini audio transcription free tier: CONFIRMED — for the owner's and testers' use only. Production keeps it disabled. Real buyers use browser speech or typing until the paid tier is approved.
+- TC-22 Gemini audio paid tier before real-buyer voice: OPEN — switch to the Gemini paid tier (voice data not used to improve Google products) before real buyers use voice. Needs the owner's explicit approval and an updated consent notice.
 - TC-09 first 50 to 100 rotary oil seal rows: TODO_CONFIRM.
 - TC-10 technical reviewer: TODO_CONFIRM.
 - TC-11 business entity, GSTIN, and invoice details: TODO_CONFIRM.

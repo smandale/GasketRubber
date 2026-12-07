@@ -20,10 +20,15 @@
 | T-031 | Slot-stable sizes + speech alternatives | DONE | bhima / arjuna | Unclear slots stay put; maxAlternatives=5; Speak again in. |
 | T-032 | Any-format size input + number-words dictionary | DONE | bhima / arjuna / yama | Roman hi/mr words; ask-which for 1–2 numbers; hi/mr TODO_CONFIRM. |
 | T-033 | Size-run first; ignore Marathi/Hindi fillers | DONE | bhima / arjuna / yama | Conditional ani/and/aur; ignored-words.json TODO_CONFIRM. |
-| TC-08 | Voice / LLM commercial policy | CONFIRMED | Owner | Rules first; Gemini free tier as fallback; browser speech for voice; Shruti on lab only. |
-| TC-18 | Buyer voice vs Shruti lab | CONFIRMED | Owner | Buyer = browser speech; Shruti on `/lab/voice` until Marathi accuracy + approval; no buyer progress UI. |
-| TC-19 | Gemini free-tier fallback | CONFIRMED | Owner | Free tier only; no paid upgrade without approval; India launch; strip PII before send. |
+| TC-08 | Voice / LLM commercial policy | CONFIRMED | Owner | Browser speech for buyers; Gemini audio transcription behind a flag for testers; Shruti on lab only; text Gemini fallback (TC-19). |
+| TC-18 | Buyer voice vs Shruti lab | CONFIRMED | Owner | Buyer = browser speech (default); Shruti on `/lab/voice` until Marathi accuracy + approval; no buyer progress UI. |
+| TC-19 | Gemini free-tier text fallback | CONFIRMED | Owner | Free tier only; no paid upgrade without approval; India launch; strip PII before send. |
 | TC-20 | Log buyer corrections | OPEN | Owner | Needs consent notice + approval before any storage. Do not enable storage. |
+| TC-21 | Gemini audio free tier (testers) | CONFIRMED | Owner | Tester-only behind `VOICE_AUDIO_ENABLED`; Production false; real buyers use browser/typing until paid tier. |
+| TC-22 | Gemini audio paid tier before buyers | OPEN | Owner | Paid tier + updated consent required before real-buyer voice; lawyer confirm India DPDP. |
+| T-038 | Gemini audio /api/transcribe (flagged) | DONE | bhima | Max 1 MB / 20 s; vocabulary; rate limit; no audio storage. |
+| T-039 | Client MediaRecorder + consent | DONE | arjuna / bhima | Level meter; silence stop; fall back to browser speech. |
+| T-040 | Audio manual test sheet | DONE | yama | `docs/qa/audio-manual-test.md` — results empty until owner fills. |
 | T-034 | Gold test set (synthetic) | DONE | yama | `docs/qa/gold-set/queries.jsonl` — 20 fewshot / 100 eval. |
 | T-035 | Gemini extract + validation | DONE | bhima | `src/lib/llm/extract.ts`; kill switch `LLM_FALLBACK_ENABLED`. |
 | T-036 | AI-assisted UI confirm | DONE | arjuna | Buyer confirms AI sizes; no provider names in UI. |
