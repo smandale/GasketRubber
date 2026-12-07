@@ -1,19 +1,44 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import type { MatchResponse } from "@/contracts/result";
 import { type Lang, t, translateMessage } from "@/i18n";
+import { normalizeSpokenSizes } from "@/lib/normalize";
+import { parseQuery } from "@/lib/parseQuery";
+import { BrowserSpeechEngine, speechLangForUi } from "@/lib/voice/engine";
 import styles from "./page.module.css";
+
+type MicState = "idle" | "listening" | "processing" | "error";
 
 function dim(value: number | null, notSpecified: string): string {
   return value === null ? notSpecified : `${value} mm`;
 }
 
+function toField(value: number | null): string {
+  return value === null ? "" : String(value);
+}
+
 export default function Home() {
   const [lang, setLang] = useState<Lang>("en");
-  const [text, setText] = useState("");
+  const [draft, setDraft] = useState("");
+  const [transcript, setTranscript] = useState("");
+  const [idField, setIdField] = useState("");
+  const [odField, setOdField] = useState("");
+  const [widthField, setWidthField] = useState("");
+  const [conversions, setConversions] = useState<
+    Array<{ original: string; mm: number; note: string }>
+  >([]);
+  const [readyToConfirm, setReadyToConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
   const [response, setResponse] = useState<MatchResponse | null>(null);
+  const [micState, setMicState] = useState<MicState>("idle");
+  const [micMessage, setMicMessage] = useState<string | null>(null);
+  const engineRef = useRef<BrowserSpeechEngine | null>(null);
+
+  useEffect(() => {
+    engineRef.current = new BrowserSpeechEngine();
+    return () => engineRef.current?.stop();
+  }, []);
 
   const examples = useMemo(
     () => [
@@ -24,8 +49,26 @@ export default function Home() {
     [lang],
   );
 
-  async function onSearch(e?: FormEvent) {
+  function extractFromText(raw: string) {
+    const normalized = normalizeSpokenSizes(raw);
+    const query = parseQuery(normalized.text);
+    setTranscript(raw);
+    setIdField(toField(query.id_mm));
+    setOdField(toField(query.od_mm));
+    setWidthField(toField(query.width_mm));
+    setConversions(normalized.conversions);
+    setReadyToConfirm(true);
+    setResponse(null);
+  }
+
+  function onPrepare(e?: FormEvent) {
     e?.preventDefault();
+    extractFromText(draft);
+  }
+
+  async function onSearchConfirmed(e?: FormEvent) {
+    e?.preventDefault();
+    const text = `ID ${idField || "?"} OD ${odField || "?"} width ${widthField || "?"}`;
     setLoading(true);
     setResponse(null);
     try {
@@ -40,6 +83,52 @@ export default function Home() {
       setLoading(false);
     }
   }
+
+  function onMic() {
+    const engine = engineRef.current;
+    setMicMessage(null);
+    if (!engine?.isSupported()) {
+      setMicState("error");
+      setMicMessage(t(lang, "mic_unsupported"));
+      return;
+    }
+    if (micState === "listening") {
+      engine.stop();
+      setMicState("idle");
+      return;
+    }
+    setMicState("listening");
+    engine.start(speechLangForUi(lang), {
+      onInterim: (text) => {
+        setDraft(text);
+        setMicState("listening");
+      },
+      onFinal: (text) => {
+        setMicState("processing");
+        setDraft(text);
+        extractFromText(text);
+        setMicState("idle");
+        engine.stop();
+      },
+      onError: (code) => {
+        setMicState("error");
+        if (code === "unsupported") setMicMessage(t(lang, "mic_unsupported"));
+        else if (code === "permission_denied") setMicMessage(t(lang, "mic_permission"));
+        else if (code === "network") setMicMessage(t(lang, "mic_network"));
+        else if (code === "no_speech") setMicMessage(t(lang, "mic_no_speech"));
+        else setMicMessage(t(lang, "mic_error"));
+      },
+    });
+  }
+
+  const micLabel =
+    micState === "listening"
+      ? t(lang, "mic_listening")
+      : micState === "processing"
+        ? t(lang, "mic_processing")
+        : micState === "error"
+          ? t(lang, "mic_error")
+          : t(lang, "mic_idle");
 
   return (
     <div className={styles.page}>
@@ -61,10 +150,10 @@ export default function Home() {
         </div>
       </header>
 
-      <form className={styles.finder} onSubmit={onSearch}>
+      <form className={styles.finder} onSubmit={onPrepare}>
         <input
-          value={text}
-          onChange={(e) => setText(e.target.value)}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
           placeholder={t(lang, "finder_placeholder")}
           aria-label={t(lang, "finder_placeholder")}
         />
@@ -72,10 +161,17 @@ export default function Home() {
           <button type="submit" className={styles.searchBtn}>
             {t(lang, "search")}
           </button>
-          <button type="button" className={styles.mic} disabled>
-            {t(lang, "mic_coming_soon")}
+          <button
+            type="button"
+            className={styles.micEnabled}
+            onClick={onMic}
+            aria-pressed={micState === "listening"}
+          >
+            {micLabel}
           </button>
         </div>
+        <p className={styles.privacy}>{t(lang, "privacy_notice")}</p>
+        {micMessage && <p className={styles.micMsg}>{micMessage}</p>}
       </form>
 
       <section className={styles.examples}>
@@ -83,13 +179,70 @@ export default function Home() {
         <ul>
           {examples.map((ex) => (
             <li key={ex.label}>
-              <button type="button" onClick={() => setText(ex.value)}>
+              <button
+                type="button"
+                onClick={() => {
+                  setDraft(ex.value);
+                  extractFromText(ex.value);
+                }}
+              >
                 {ex.label}: {ex.value}
               </button>
             </li>
           ))}
         </ul>
       </section>
+
+      {readyToConfirm && (
+        <section className={styles.confirm}>
+          <label className={styles.block}>
+            {t(lang, "transcript_label")}
+            <textarea
+              value={transcript}
+              onChange={(e) => {
+                setTranscript(e.target.value);
+                extractFromText(e.target.value);
+              }}
+              rows={3}
+            />
+          </label>
+          <div className={styles.dimFields}>
+            <label>
+              {t(lang, "field_id")}
+              <input value={idField} onChange={(e) => setIdField(e.target.value)} inputMode="decimal" />
+            </label>
+            <label>
+              {t(lang, "field_od")}
+              <input value={odField} onChange={(e) => setOdField(e.target.value)} inputMode="decimal" />
+            </label>
+            <label>
+              {t(lang, "field_width")}
+              <input
+                value={widthField}
+                onChange={(e) => setWidthField(e.target.value)}
+                inputMode="decimal"
+              />
+            </label>
+          </div>
+          <p>
+            {t(lang, "understood_prefix")} ID {idField || "—"}, OD {odField || "—"}, width{" "}
+            {widthField || "—"} mm. {t(lang, "understood_suffix")}
+          </p>
+          {conversions.length > 0 && (
+            <div>
+              <strong>{t(lang, "conversion_heading")}</strong>
+              <ul>
+                {conversions.map((c) => (
+                  <li key={c.note}>{c.note}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <button type="button" className={styles.searchBtn} onClick={onSearchConfirmed}>
+            {t(lang, "search_sizes")}
+          </button>
+        </section>
+      )}
 
       {loading && <p className={styles.status}>{t(lang, "searching")}</p>}
 

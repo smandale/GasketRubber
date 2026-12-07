@@ -5,8 +5,25 @@ export const hi: Dictionary = {
   brand: "सील्स और गैसकेट्स इंटेलिजेंट सिलेक्शन पोर्टल", // TODO_CONFIRM
   sample_banner: "नमूना डेटा, वास्तविक उत्पाद नहीं", // TODO_CONFIRM
   finder_placeholder: "आकार लिखें, जैसे ऑइल सील ३५ x ५५ x ७", // TODO_CONFIRM
-  search: "खोजें", // TODO_CONFIRM
-  mic_coming_soon: "माइक — जल्द आ रहा है", // TODO_CONFIRM
+  search: "आकार तैयार करें", // TODO_CONFIRM
+  search_sizes: "इन आकारों से खोजें", // TODO_CONFIRM
+  mic_idle: "माइक", // TODO_CONFIRM
+  mic_listening: "सुन रहा है…", // TODO_CONFIRM
+  mic_processing: "प्रोसेस हो रहा है…", // TODO_CONFIRM
+  mic_error: "माइक त्रुटि", // TODO_CONFIRM
+  mic_unsupported: "इस ब्राउज़र में आवाज़ समर्थित नहीं है। कृपया आकार लिखें।", // TODO_CONFIRM
+  mic_permission: "माइक्रोफ़ोन अनुमति नहीं मिली। कृपया आकार लिखें।", // TODO_CONFIRM
+  mic_network: "स्पीच पहचान में नेटवर्क त्रुटि। कृपया आकार लिखें।", // TODO_CONFIRM
+  mic_no_speech: "आवाज़ नहीं सुनी गई। फिर कोशिश करें या लिखें।", // TODO_CONFIRM
+  privacy_notice:
+    "बोलचाल आपके ब्राउज़र विक्रेता की सेवा द्वारा प्रोसेस होती है। निजी बातें न कहें।", // TODO_CONFIRM
+  transcript_label: "ट्रांसक्रिप्ट (संपादन योग्य)", // TODO_CONFIRM
+  understood_prefix: "हमने समझा:", // TODO_CONFIRM
+  understood_suffix: "क्या यह सही है?", // TODO_CONFIRM
+  field_id: "ID (मिमी)", // TODO_CONFIRM
+  field_od: "OD (मिमी)", // TODO_CONFIRM
+  field_width: "चौड़ाई (मिमी)", // TODO_CONFIRM
+  conversion_heading: "पुष्टि के लिए इकाई परिवर्तन", // TODO_CONFIRM
   lang_en: "English",
   lang_hi: "हिंदी",
   lang_mr: "मराठी",
