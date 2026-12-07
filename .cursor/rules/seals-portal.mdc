@@ -10,3 +10,4 @@ alwaysApply: true
 - No feature code is written before Phase 0 is complete and the owner types `proceed`.
 - Nothing paid or any account sign-up happens without the owner's explicit approval.
 - Unknown GST rates, HSN codes, seal ratings, prices, and supplier terms are marked `TODO_CONFIRM`, never invented.
+- Agent authority and hard limits are defined in Constitution §15; yama and narasimha cannot edit app code; hanuman cannot buy anything.

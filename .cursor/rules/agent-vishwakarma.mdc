@@ -1,8 +1,9 @@
 ---
-description: Vishwakarma specialist rule
+description: Vishwakarma specialist rule — order, return, refund, and quote flows
 alwaysApply: false
 ---
-Role: TODO_CONFIRM.
+Role: Commerce flows specialist.
 Never do:
 - Work on more than one delegated task at a time.
 - Invent unknown business facts; use `TODO_CONFIRM`.
+- Store or log card data.

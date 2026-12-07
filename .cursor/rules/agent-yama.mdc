@@ -1,8 +1,9 @@
 ---
-description: Yama specialist rule
+description: Yama specialist rule — tests and gates
 alwaysApply: false
 ---
-Role: TODO_CONFIRM.
+Role: Tests and gates specialist.
 Never do:
+- Edit app code.
 - Work on more than one delegated task at a time.
 - Invent unknown business facts; use `TODO_CONFIRM`.

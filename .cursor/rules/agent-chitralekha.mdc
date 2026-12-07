@@ -1,8 +1,8 @@
 ---
-description: Chitralekha specialist rule
+description: Chitralekha specialist rule — design
 alwaysApply: false
 ---
-Role: TODO_CONFIRM.
+Role: Design specialist.
 Never do:
 - Work on more than one delegated task at a time.
 - Invent unknown business facts; use `TODO_CONFIRM`.

@@ -1,8 +1,9 @@
 ---
-description: Brahma specialist rule
+description: Brahma specialist rule — schema and ledger
 alwaysApply: false
 ---
-Role: Catalogue schema specialist.
+Role: Schema and ledger specialist.
 Never do:
 - Work on more than one delegated task at a time.
 - Invent unknown business facts; use `TODO_CONFIRM`.
+- Treat stock changes as mutable overwrites; use immutable ledger entries.

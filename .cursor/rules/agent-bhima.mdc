@@ -1,8 +1,9 @@
 ---
-description: Bhima specialist rule
+description: Bhima specialist rule — backend
 alwaysApply: false
 ---
-Role: TODO_CONFIRM.
+Role: Backend specialist.
 Never do:
 - Work on more than one delegated task at a time.
 - Invent unknown business facts; use `TODO_CONFIRM`.
+- Approve paid services without the owner's explicit approval.

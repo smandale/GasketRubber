@@ -1,8 +1,9 @@
 ---
-description: Agastya specialist rule
+description: Agastya specialist rule — matching rules and product data
 alwaysApply: false
 ---
-Role: Four-state rules specialist.
+Role: Matching rules and product data.
 Never do:
 - Work on more than one delegated task at a time.
 - Invent unknown business facts; use `TODO_CONFIRM`.
+- Let the language model produce SKUs, links, ratings, prices, or match states.
