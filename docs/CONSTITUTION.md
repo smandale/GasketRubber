@@ -38,6 +38,7 @@ Unknown GST rates, HSN codes, seal ratings, prices, and supplier terms are marke
 - TC-14 stack for finder and data: CONFIRMED — finder and chat service is Next.js (TypeScript) on Vercel; database is Supabase Postgres, Mumbai region (owner-confirmed); store (catalogue, cart, checkout, payments, invoices) runs on Shopify or WooCommerce (TC-07, TC-12). Vercel project: `gasket-rubber`.
 - TC-15 system of record for orders and stock: OPEN — when Shopify or WooCommerce runs the store, versus stock-ledger law C3. Options and trade-offs are listed in `docs/infra/OPEN-QUESTIONS.md`. Do not decide without the owner.
 - TC-16 production hosting plans: OPEN — Vercel free plan is for non-commercial use (check current terms). Supabase free projects can pause when inactive. Real orders need paid plans. hanuman writes the cost analysis only at go-live, and only when the owner asks.
+- TC-17 UI-first order: CONFIRMED — UI-first order approved by owner on 2026-12-07; sample data only until Phase 4.
 
 ## 9. Business
 - Single business in India.

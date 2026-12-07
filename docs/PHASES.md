@@ -15,31 +15,32 @@ A phase is done only when yama writes `PASS` in `docs/qa/phase-N.md` or the owne
   - Repository state check against `https://github.com/smandale/GasketRubber` (T-011).
 - Proceed gate once: owner typed `proceed` (Phase 0 foundation cleared for smoke app).
 - Smoke app (home + `/api/health`) ships after proceed; owner verifies on Vercel (T-012).
+- UI-first order approved (TC-17): sample data only until Phase 4.
 
-## Phase 1 - Catalogue and matching engine
-- Catalogue schema and product data foundation.
-- Matching engine with four-state tests (S1–S8).
-- Starts only after Phase 0 proceed.
+## Phase 1 - Design and result contract
+- Wireframes, design tokens, and the fixed JSON shape of the four result states.
+- Starts only after Phase 0 smoke PASS (or owner waiver).
+- Done when yama writes `PASS` in `docs/qa/phase-1.md`.
 
-## Phase 2 - Storefront
-- Store catalogue, cart, and checkout surface on Shopify or WooCommerce (TC-12).
+## Phase 2 - Text search UI on sample data
+- Typed English, Hindi, and Marathi; in-memory matcher; no database.
 - Starts only after Phase 1 PASS or owner waiver.
+- Done when yama writes `PASS` in `docs/qa/phase-2.md`.
 
-## Phase 3 - Chat and voice finder
-- Seal finder chat and voice in en, hi, and mr (L1–L6).
-- Connected to the owned matching service.
+## Phase 3 - Voice and languages
+- Mic, editable transcript, spoken-number normalizer, replies in the buyer's language.
 - Starts only after Phase 2 PASS or owner waiver.
 
-## Phase 4 - Orders and commerce controls
-- Orders, payment, shipping, cancellation, returns, refunds, GST invoices, and stock ledger (C1–C9).
+## Phase 4 - Real data and database
+- Supabase tables, catalogue import, recommendation logs.
 - Starts only after Phase 3 PASS or owner waiver.
+- Sample data only until this phase (TC-17).
 
-## Phase 5 - Quotes, admin, ERP-ready export
-- B2B quotes and purchase orders.
-- Admin tools and ERP-ready export.
+## Phase 5 - Store and orders
+- Product pages, cart, payment, shipping, cancellation, returns, refunds, GST invoices, stock ledger.
 - Starts only after Phase 4 PASS or owner waiver.
 
-## Phase 6 - Pilot and hosting decision
-- Pilot readiness.
-- Hosting decision analysis (no purchase without owner approval).
+## Phase 6 - Quotes, admin, ERP-ready export, then pilot and hosting decision
+- B2B quotes and purchase orders, admin tools, ERP-ready export.
+- Pilot readiness and hosting decision analysis (no purchase without owner approval).
 - Starts only after Phase 5 PASS or owner waiver.
