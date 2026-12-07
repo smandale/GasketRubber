@@ -1,30 +1,28 @@
 # Deploy smoke-test
 
-Built after the owner typed `proceed`.
+Build on branch `dev` after the owner types `proceed` for the smoke test only.
 
 ## Goal
 
-Prove the Next.js app on Vercel can boot and reach Supabase with server-side credentials.
+Prove the Next.js app can boot on a Vercel **preview** and reach Supabase with the server-only service-role key.
 
 ## Surface
 
-1. Home page (`/`): brand + smoke status text.
-2. `GET /api/health`:
-   - Reads `SUPABASE_URL` and `SUPABASE_ANON_KEY` from env.
-   - Calls Supabase Auth health (`/auth/v1/health`).
-   - Returns `{ "ok": true }` or `{ "ok": false, "error": "..." }` with no secrets.
-3. `SUPABASE_SERVICE_ROLE_KEY` is never sent to the client and is not used by this route.
+1. Home page (`/`): title **Seals Portal smoke test**; shows the JSON fields from `/api/health` (English only).
+2. `GET /api/health` (server-only):
+   - Reads `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` from `process.env`.
+   - Makes one read-only request to Supabase.
+   - Returns `{ "ok": true | false, "supabase": "ok" | "error", "checkedAt": ISO time }`.
+   - Never returns the URL, keys, or raw error text.
+3. Service-role key is used only inside the route. Never `NEXT_PUBLIC_*`. Never imported into client code.
 
-## Owner checklist
+## Verify
 
-- [x] Repo on GitHub `GasketRubber` (T-011).
-- [x] Vercel project `gasket-rubber` with env vars (T-010).
-- [x] Supabase Mumbai confirmed.
-- [x] Owner typed `proceed`.
-- [x] Open `https://gasket-rubber.vercel.app/api/health` after this commit deploys; expect `{ "ok": true }` (T-012).
+- Local: `npm install` then `npm run build`.
+- Push to `github` remote branch `dev` only (not `main`, not Origin).
+- Vercel Preview must have `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (names only to confirm).
+- Open `https://<preview-url>/api/health` and confirm JSON.
 
-## Pass criteria
+## Out of scope
 
-- Home page loads on the Vercel URL.
-- `/api/health` returns HTTP 200 with `ok: true`.
-- No secrets appear in HTML, client JS, or response bodies.
+- Catalogue, chat, checkout, Phase 1 feature code, merging to `main`.
