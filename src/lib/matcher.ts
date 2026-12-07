@@ -6,6 +6,7 @@ import type {
   MatchResult,
   ResultState,
 } from "@/contracts/result";
+import { normalizeSpokenSizes } from "@/lib/normalize";
 import { missingDimensions, parseQuery } from "@/lib/parseQuery";
 import sample from "@/data/sample-oil-seals.json";
 
@@ -125,7 +126,10 @@ function toResult(
  * Returns product ids only from the sample catalogue.
  */
 export function matchText(rawText: string): MatchResponse {
-  const query = parseQuery(rawText);
+  const normalized = normalizeSpokenSizes(rawText);
+  const query = parseQuery(normalized.text);
+  // Preserve buyer raw text; dimensions come from normalized parse
+  query.raw_text = rawText;
   const missing = missingDimensions(query);
   if (missing.length > 0) {
     return {
