@@ -1,0 +1,77 @@
+import type { ExtractedQuery, MissingField } from "@/contracts/result";
+
+const DEVANAGARI_DIGITS: Record<string, string> = {
+  "०": "0",
+  "१": "1",
+  "२": "2",
+  "३": "3",
+  "४": "4",
+  "५": "5",
+  "६": "6",
+  "७": "7",
+  "८": "8",
+  "९": "9",
+};
+
+function normalizeDigits(input: string): string {
+  return input.replace(/[०-९]/g, (d) => DEVANAGARI_DIGITS[d] ?? d);
+}
+
+function toNumber(raw: string): number | null {
+  const n = Number.parseFloat(raw);
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * Parse typed size queries. Spoken number words are out of scope until Phase 3.
+ */
+export function parseQuery(rawText: string): ExtractedQuery {
+  const raw_text = rawText;
+  let text = normalizeDigits(rawText.trim());
+  text = text
+    .replace(/बाई|गुणिले/gi, "x")
+    .replace(/\bby\b/gi, "x")
+    .replace(/[×✕✱*]/g, "x");
+
+  let id_mm: number | null = null;
+  let od_mm: number | null = null;
+  let width_mm: number | null = null;
+
+  const labeled = text.match(
+    /(?:\bid\b|\bID\b)\s*[:=]?\s*(\d+(?:\.\d+)?).*?(?:\bod\b|\bOD\b)\s*[:=]?\s*(\d+(?:\.\d+)?).*?(?:width|w)\s*[:=]?\s*(\d+(?:\.\d+)?)/i,
+  );
+  if (labeled) {
+    id_mm = toNumber(labeled[1]);
+    od_mm = toNumber(labeled[2]);
+    width_mm = toNumber(labeled[3]);
+    return { id_mm, od_mm, width_mm, raw_text };
+  }
+
+  const triple = text.match(
+    /(\d+(?:\.\d+)?)\s*[xX]\s*(\d+(?:\.\d+)?)\s*[xX]\s*(\d+(?:\.\d+)?)/,
+  );
+  if (triple) {
+    id_mm = toNumber(triple[1]);
+    od_mm = toNumber(triple[2]);
+    width_mm = toNumber(triple[3]);
+    return { id_mm, od_mm, width_mm, raw_text };
+  }
+
+  const pair = text.match(/(\d+(?:\.\d+)?)\s*[xX]\s*(\d+(?:\.\d+)?)/);
+  if (pair) {
+    id_mm = toNumber(pair[1]);
+    od_mm = toNumber(pair[2]);
+    width_mm = null;
+    return { id_mm, od_mm, width_mm, raw_text };
+  }
+
+  return { id_mm, od_mm, width_mm, raw_text };
+}
+
+export function missingDimensions(query: ExtractedQuery): MissingField[] {
+  const missing: MissingField[] = [];
+  if (query.id_mm === null) missing.push("id_mm");
+  if (query.od_mm === null) missing.push("od_mm");
+  if (query.width_mm === null) missing.push("width_mm");
+  return missing;
+}

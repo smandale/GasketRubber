@@ -26,10 +26,11 @@ Authority: Constitution seal finder laws. Implement exactly. Never guess a fit (
 
 ### 3. Candidate for review
 
-- Near-size (any required dimension differs) **or** missing critical product data that blocks confirmation.
+- Near-size: not exact, and every compared dimension differs by **at most 1 mm** (Phase 2 sample rule), **or** missing critical product data that blocks confirmation when dimensions are otherwise exact.
 - Label: **"NOT a confirmed fit"**.
 - Must include a **technical-review** action.
 - **Never** a one-click substitute buy (S8).
+
 
 ### 4. No confirmed match
 

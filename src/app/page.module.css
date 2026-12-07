@@ -1,42 +1,208 @@
-.main {
+.page {
+  --color-bg: #f3f6f4;
+  --color-surface: #ffffff;
+  --color-ink: #1a2420;
+  --color-muted: #5c6b63;
+  --color-brand: #1f6b4a;
+  --color-brand-soft: #e4f2eb;
+  --color-warn: #8a5a12;
+  --color-warn-bg: #fff4e0;
+  --color-danger: #8b2e2e;
+  --color-border: #d5ded8;
+  --color-banner: #fff8d6;
+  --font-display: "Source Serif 4", "Noto Serif Devanagari", Georgia, serif;
+  --font-body: "IBM Plex Sans", "Noto Sans Devanagari", sans-serif;
   min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 0.75rem;
-  padding: 2rem;
-  font-family: Georgia, "Times New Roman", serif;
   background:
-    radial-gradient(circle at 20% 20%, #e8f0ec 0%, transparent 45%),
-    linear-gradient(160deg, #f7faf8 0%, #eef3f0 55%, #e4ebe6 100%);
-  color: #1c2a22;
+    radial-gradient(circle at 12% 0%, var(--color-brand-soft), transparent 42%),
+    var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+}
+
+.banner {
+  background: var(--color-banner);
+  border-bottom: 1px solid var(--color-border);
+  text-align: center;
+  padding: 0.65rem 1rem;
+  font-size: 0.875rem;
+}
+
+.header {
+  padding: 1.25rem 1rem 0.5rem;
 }
 
 .brand {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 4vw, 2rem);
+  line-height: 1.35;
+}
+
+.langs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.lang,
+.langActive {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  border-radius: 10px;
+  padding: 0.4rem 0.75rem;
+  cursor: pointer;
+}
+
+.langActive {
+  background: var(--color-brand);
+  color: #fff;
+  border-color: var(--color-brand);
+}
+
+.finder {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+}
+
+.finder input {
+  width: 100%;
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  font: inherit;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.searchBtn {
+  background: var(--color-brand);
+  color: #fff;
+  border: 0;
+  border-radius: 10px;
+  padding: 0.7rem 1rem;
+  cursor: pointer;
+}
+
+.mic {
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  padding: 0.7rem 1rem;
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.examples {
+  padding: 0 1rem 1rem;
+}
+
+.examples h2 {
+  font-size: 1rem;
+  margin: 0 0 0.5rem;
+}
+
+.examples ul {
+  list-style: none;
+  padding: 0;
   margin: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.examples button {
+  background: transparent;
+  border: 0;
+  color: var(--color-muted);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  text-decoration: underline;
+}
+
+.status,
+.ask,
+.results {
+  padding: 0 1rem 1.25rem;
+}
+
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: 1rem;
+  margin-top: 0.75rem;
+  animation: fadeUp 0.25s ease both;
+}
+
+.exact {
+  border-color: var(--color-brand);
+}
+
+.verified {
+  border-color: #3d6e8c;
+}
+
+.candidate {
+  background: var(--color-warn-bg);
+  border-color: var(--color-warn);
+}
+
+.none {
+  border-style: dashed;
+}
+
+.danger {
+  color: var(--color-danger);
+  font-weight: 700;
+  margin: 0 0 0.5rem;
+}
+
+.dims {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
   font-size: 0.95rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #3d5a4a;
 }
 
-.title {
-  margin: 0;
-  font-size: clamp(2rem, 4vw, 3rem);
-  font-weight: 600;
+.checklist {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-border);
 }
 
-.status {
-  margin: 0;
-  font-size: 1.1rem;
+.actionsList {
+  margin: 0.75rem 0 0;
+  padding-left: 1.1rem;
 }
 
-.hint {
-  margin: 0;
-  color: #4a5c52;
+.muted {
+  color: var(--color-muted);
+  font-size: 0.875rem;
 }
 
-.main code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.95em;
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (min-width: 768px) {
+  .header,
+  .finder,
+  .examples,
+  .ask,
+  .results,
+  .status {
+    max-width: 720px;
+    margin-left: auto;
+    margin-right: auto;
+  }
 }
