@@ -41,9 +41,10 @@ describe("parseQuery", () => {
     });
   });
 
-  it("marks missing width for pair only", () => {
+  it("does not assign one or two unlabelled numbers (ask which dimension)", () => {
     const q = parseQuery("oil seal 35x55");
-    expect(missingDimensions(q)).toEqual(["width_mm"]);
+    expect(q).toMatchObject({ id_mm: null, od_mm: null, width_mm: null });
+    expect(missingDimensions(q)).toEqual(["id_mm", "od_mm", "width_mm"]);
   });
 
   it("parses space-separated triple without x", () => {

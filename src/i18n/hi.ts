@@ -55,7 +55,21 @@ export const hi: Dictionary = {
   example_en: "oil seal 35 x 55 x 7",
   example_hi: "ऑइल सील ३५ x ५५ x ७", // TODO_CONFIRM
   example_mr: "ऑइल सील ३५ x ५५ x ७", // TODO_CONFIRM
+  example_labeled: "ID 35 OD 55 width 7",
+  example_spaces: "35 55 7",
+  example_mr_words: "पस्तीस बाय पंचावन्न बाय सात", // TODO_CONFIRM
+  example_partial_roman: "Oil seal by panchawan (बाकी दोन पूछें)", // TODO_CONFIRM
   examples_heading: "उदाहरण", // TODO_CONFIRM
+  slot_source_label: "'{label}' से", // TODO_CONFIRM
+  slot_source_order: "क्रम से, कृपया पुष्टि करें", // TODO_CONFIRM
+  slot_source_none: "नहीं दिया", // TODO_CONFIRM
+  please_confirm_note: "खोज से पहले इन आकारों की पुष्टि करें।", // TODO_CONFIRM
+  which_dimension: "{value} कौन सा आयाम है: ID, OD, या चौड़ाई?", // TODO_CONFIRM
+  which_dimension_assign: "{slot} के रूप में सेट करें", // TODO_CONFIRM
+  not_understood: "हम समझ नहीं पाए: {words}", // TODO_CONFIRM
+  extras_material: "सामग्री: {value}", // TODO_CONFIRM
+  extras_profile: "प्रोफ़ाइल: {value}", // TODO_CONFIRM
+  sizes_card_heading: "आकार", // TODO_CONFIRM
   ask_heading: "और जानकारी चाहिए", // TODO_CONFIRM
   missing_prefix: "अनुपस्थित", // TODO_CONFIRM
   not_specified: "Not specified",

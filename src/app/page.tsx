@@ -7,7 +7,12 @@ import {
   type DetectedLanguage,
   detectLanguage,
 } from "@/lib/detectLanguage";
-import { hasThreeValidSlots, normalizeSpokenSizes } from "@/lib/normalize";
+import {
+  hasThreeValidSlots,
+  normalizeSpokenSizes,
+  type NormalizeResult,
+  type UnassignedNumber,
+} from "@/lib/normalize";
 import { labelForMissingField } from "@/lib/parseQuery";
 import { BrowserSpeechEngine, speechLangForUi } from "@/lib/voice/engine";
 import styles from "./page.module.css";
@@ -15,6 +20,7 @@ import styles from "./page.module.css";
 const VOICE_LANG_KEY = "gasket-voice-lang";
 
 type MicState = "idle" | "listening" | "processing" | "error";
+type SlotKey = "id" | "od" | "width";
 
 function dim(value: number | null, notSpecified: string): string {
   return value === null ? notSpecified : `${value} mm`;
@@ -48,6 +54,19 @@ export default function Home() {
     Array<{ original: string; mm: number; note: string }>
   >([]);
   const [unclear, setUnclear] = useState<string[]>([]);
+  const [unknowns, setUnknowns] = useState<string[]>([]);
+  const [unassigned, setUnassigned] = useState<UnassignedNumber[]>([]);
+  const [needsConfirm, setNeedsConfirm] = useState(false);
+  const [slotSources, setSlotSources] = useState<{ id: string; od: string; width: string }>({
+    id: "not given",
+    od: "not given",
+    width: "not given",
+  });
+  const [extras, setExtras] = useState<NormalizeResult["extras"]>({
+    product: [],
+    material: [],
+    profile: [],
+  });
   const [detected, setDetected] = useState<DetectedLanguage>("unknown");
   const [detectionMixed, setDetectionMixed] = useState(false);
   const [askLanguage, setAskLanguage] = useState(false);
@@ -99,8 +118,11 @@ export default function Home() {
   const examples = useMemo(
     () => [
       { label: "EN", value: t(displayLang, "example_en") },
+      { label: "Labeled", value: t(displayLang, "example_labeled") },
+      { label: "Spaces", value: t(displayLang, "example_spaces") },
+      { label: "MR words", value: t(displayLang, "example_mr_words") },
       { label: "HI", value: t(displayLang, "example_hi") },
-      { label: "MR", value: t(displayLang, "example_mr") },
+      { label: "Partial", value: t(displayLang, "example_partial_roman") },
     ],
     [displayLang],
   );
@@ -140,8 +162,17 @@ export default function Home() {
     setWidthField(width);
     setConversions(normalized.conversions);
     setUnclear(normalized.unclear);
+    setUnknowns(normalized.unknowns);
+    setUnassigned(normalized.unassigned);
+    setNeedsConfirm(normalized.needsConfirm);
+    setSlotSources({
+      id: normalized.slotMeta.id.sourceLabel,
+      od: normalized.slotMeta.od.sourceLabel,
+      width: normalized.slotMeta.width.sourceLabel,
+    });
+    setExtras(normalized.extras);
     setDetected(language);
-    setDetectionMixed(detection.mixed);
+    setDetectionMixed(detection.mixed || normalized.mixedWording);
     setAskLanguage(language === "unknown");
     setReadyToConfirm(true);
     setResponse(null);
@@ -151,6 +182,20 @@ export default function Home() {
     if (fromVoiceLang && hasThreeValidSlots(slots)) {
       rememberVoiceLang(fromVoiceLang);
     }
+  }
+
+  function assignUnassigned(value: number, slot: SlotKey) {
+    const field = String(value);
+    if (slot === "id") setIdField(field);
+    if (slot === "od") setOdField(field);
+    if (slot === "width") setWidthField(field);
+    setUnassigned((prev) => prev.filter((u) => u.value !== value));
+    setSlotSources((prev) => ({ ...prev, [slot]: "from buyer choice" }));
+    focusFirstEmpty(
+      slot === "id" ? field : idField,
+      slot === "od" ? field : odField,
+      slot === "width" ? field : widthField,
+    );
   }
 
   function onPrepare(e?: FormEvent) {
@@ -173,7 +218,7 @@ export default function Home() {
       const res = await fetch("/api/match", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: transcript || text }),
+        body: JSON.stringify({ text }),
       });
       const data = (await res.json()) as MatchResponse;
       setResponse(data);
@@ -399,9 +444,15 @@ export default function Home() {
             </div>
           </div>
 
-          {unclear.length > 0 && (
+          {(unknowns.length > 0 || unclear.length > 0) && (
             <p className={styles.micMsg}>
-              {t(displayLang, "unclear_please_type", { words: unclear.join(", ") })}
+              {t(displayLang, "not_understood", {
+                words: [...new Set([...unknowns, ...unclear])].join(", "),
+              })}
+              {" "}
+              {t(displayLang, "unclear_please_type", {
+                words: [...new Set([...unknowns, ...unclear])].join(", "),
+              })}
             </p>
           )}
           {showSpeakAgain && micSupported && (
@@ -421,35 +472,65 @@ export default function Home() {
               </div>
             </div>
           )}
-          <div className={styles.dimFields}>
-            <label>
-              {t(displayLang, "field_id")}
-              <input
-                ref={idInputRef}
-                value={idField}
-                onChange={(e) => setIdField(e.target.value)}
-                inputMode="decimal"
-              />
-            </label>
-            <label>
-              {t(displayLang, "field_od")}
-              <input
-                ref={odInputRef}
-                value={odField}
-                onChange={(e) => setOdField(e.target.value)}
-                inputMode="decimal"
-              />
-            </label>
-            <label>
-              {t(displayLang, "field_width")}
-              <input
-                ref={widthInputRef}
-                value={widthField}
-                onChange={(e) => setWidthField(e.target.value)}
-                inputMode="decimal"
-              />
-            </label>
+
+          {unassigned.map((u) => (
+            <div key={`${u.raw}-${u.value}`} className={styles.askWhich}>
+              <p>{t(displayLang, "which_dimension", { value: String(u.value) })}</p>
+              <div className={styles.langs} role="group">
+                {([
+                  ["id", t(displayLang, "label_id")],
+                  ["od", t(displayLang, "label_od")],
+                  ["width", t(displayLang, "label_width")],
+                ] as Array<[SlotKey, string]>).map(([slot, label]) => (
+                  <button
+                    key={slot}
+                    type="button"
+                    className={styles.lang}
+                    onClick={() => assignUnassigned(u.value, slot)}
+                  >
+                    {t(displayLang, "which_dimension_assign", { slot: label })}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+
+          <div className={styles.sizesCard}>
+            <h2>{t(displayLang, "sizes_card_heading")}</h2>
+            <div className={styles.dimFields}>
+              <label>
+                {t(displayLang, "field_id")}
+                <span className={styles.slotSource}>{slotSources.id}</span>
+                <input
+                  ref={idInputRef}
+                  value={idField}
+                  onChange={(e) => setIdField(e.target.value)}
+                  inputMode="decimal"
+                />
+              </label>
+              <label>
+                {t(displayLang, "field_od")}
+                <span className={styles.slotSource}>{slotSources.od}</span>
+                <input
+                  ref={odInputRef}
+                  value={odField}
+                  onChange={(e) => setOdField(e.target.value)}
+                  inputMode="decimal"
+                />
+              </label>
+              <label>
+                {t(displayLang, "field_width")}
+                <span className={styles.slotSource}>{slotSources.width}</span>
+                <input
+                  ref={widthInputRef}
+                  value={widthField}
+                  onChange={(e) => setWidthField(e.target.value)}
+                  inputMode="decimal"
+                />
+              </label>
+            </div>
           </div>
+
           {understoodEmpty ? (
             <p>{t(displayLang, "could_not_read_sizes")}</p>
           ) : (
@@ -460,12 +541,20 @@ export default function Home() {
               {missingSlotLabels.length > 0
                 ? t(displayLang, "missing_slot_note", { slots: missingSlotLabels.join(", ") })
                 : null}{" "}
+              {needsConfirm ? t(displayLang, "please_confirm_note") : null}{" "}
               {t(displayLang, "understood_suffix")}
             </p>
           )}
-          {unclear.map((token) => (
-            <p key={token}>{t(displayLang, "unclear_ignored", { token })}</p>
-          ))}
+          {extras.material.length > 0 && (
+            <p className={styles.muted}>
+              {t(displayLang, "extras_material", { value: extras.material.join(", ") })}
+            </p>
+          )}
+          {extras.profile.length > 0 && (
+            <p className={styles.muted}>
+              {t(displayLang, "extras_profile", { value: extras.profile.join(", ") })}
+            </p>
+          )}
           {conversions.length > 0 && (
             <div>
               <strong>{t(displayLang, "conversion_heading")}</strong>

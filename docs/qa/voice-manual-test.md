@@ -56,5 +56,33 @@ Privacy: speech goes to the browser vendor. Do not say private information.
 | 48 | EN | Paste transcript `मला oil sell बसतेस बाहेर पचवत बाहेर सात` → ID —, OD —, Width 7; unclear बसतेस, पचवत | | | | | | |
 | 49 | EN | Tip under mic visible; no Shruti / model download text on buyer page | | | | | | |
 | 50 | any | Speak again in English / हिंदी / मराठी restarts mic in that recognition language | | | | | | |
+| 51 | EN/MR | Type `Oil seal by panchawan` → no slots filled; ask which dimension is 55; language Marathi markers | | | | | | |
+| 52 | EN | `oil seal 35 x 55 x 7` → 35/55/7; please confirm | | | | | | |
+| 53 | EN | `35 55 7` → 35/55/7; please confirm | | | | | | |
+| 54 | EN | `width 7 ID 35 OD 55` → labeled; Search enabled after confirm | | | | | | |
+| 55 | HI | `आयडी ३५ ओडी ५५ रुंदी ७` → 35/55/7 from labels | | | | | | |
+| 56 | MR | `पस्तीस बाय पंचावन्न बाय सात` → 35/55/7 | | | | | | |
+| 57 | MR | `paintis by panchawan by saat` → 35/55/7 | | | | | | |
+| 58 | MR | `sade sat` → 7.5; ask which dimension | | | | | | |
+| 59 | EN | `35.5 by 55 by 7 mm` → 35.5/55/7 | | | | | | |
+| 60 | EN | `2 inch by 3 inch by 0.5 inch` → conversion notes; values in range | | | | | | |
+| 61 | EN | `5000 by 55 by 7` → ID empty; OD 55; width 7; 5000 out of range | | | | | | |
+| 62 | EN | `oil seal NBR 35 by 55 by 7` → sizes + material NBR shown | | | | | | |
+| 63 | EN | `xyzzy 35 by 55 by 7` → unknown xyzzy listed; sizes ok | | | | | | |
 
-Notes for testers: after speaking, edit transcript/fields if needed, then press **Search these sizes** (enabled only when ID, OD, and width are all valid). Mark Correct only if final confirmed sizes match the intended mm values. Page-label language does not limit what you can speak; use **Speak again in** if recognition language was wrong.
+## Typed-test sheet (any-format)
+
+| # | Typed text | Expected |
+| --- | --- | --- |
+| T1 | Oil seal by panchawan | Unassigned 55; ask ID/OD/width; slots empty |
+| T2 | oil seal 35 x 55 x 7 | 35/55/7 please confirm |
+| T3 | 35 55 7 | 35/55/7 please confirm |
+| T4 | width 7 ID 35 OD 55 | Labeled; no order-confirm |
+| T5 | आयडी ३५ ओडी ५५ रुंदी ७ | 35/55/7 labels |
+| T6 | पस्तीस बाय पंचावन्न बाय सात | 35/55/7 |
+| T7 | paintis by panchawan by saat | 35/55/7 |
+| T8 | sade sat | 7.5 ask which |
+| T9 | 2 inch by 3 inch by 0.5 inch | 50.8 / 76.2 / 12.7 + conversion |
+| T10 | 5000 by 55 by 7 | ID —; OD 55; width 7 |
+
+Notes for testers: after speaking, edit transcript/fields if needed, then press **Search these sizes** (enabled only when ID, OD, and width are all valid). Mark Correct only if final confirmed sizes match the intended mm values. Page-label language does not limit what you can speak; use **Speak again in** if recognition language was wrong. Hindi/Marathi number spellings: see `docs/research/number-words.md` (**TODO_CONFIRM**).

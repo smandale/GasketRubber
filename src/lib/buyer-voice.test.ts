@@ -46,4 +46,13 @@ describe("buyer page voice UX", () => {
     expect(pageSrc).toContain("unclear_please_type");
     expect(pageSrc).toContain("startMic");
   });
+
+  it("UI shows which-dimension ask and size slot sources after failed/partial parse", () => {
+    expect(enSrc).toContain("Which dimension is {value}: ID, OD, or width?");
+    expect(enSrc).toContain("from order, please confirm");
+    expect(pageSrc).toContain("which_dimension");
+    expect(pageSrc).toContain("assignUnassigned");
+    expect(pageSrc).toContain("sizes_card_heading");
+    expect(pageSrc).toContain("example_partial_roman");
+  });
 });

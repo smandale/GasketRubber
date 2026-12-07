@@ -23,3 +23,15 @@ Real-voice accuracy remains **UNVERIFIED** until `docs/qa/shruti-accuracy.md` is
 - Buyer voice: browser speech only (no download UI).
 - Shruti: internal `/lab/voice` with Download log CSV.
 - Slot-stable parsing; never guess sizes (S4, L5).
+
+## Any-format input (T-032)
+
+| Item | Status | Notes |
+| --- | --- | --- |
+| Reviewed number-words dictionary | PASS | `src/data/number-words.json`; hi/mr **TODO_CONFIRM** |
+| Roman Marathi `panchawan` → 55 | PASS | Does not fill a slot alone; ask which dimension |
+| Three unlabelled → order + please confirm | PASS | |
+| Labels in any order | PASS | |
+| Inch conversion shown | PASS | |
+| Unknown words never become sizes | PASS | |
+| Page-label language ≠ input language | PASS | |
