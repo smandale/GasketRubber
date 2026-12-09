@@ -13,15 +13,15 @@ Held-out eval rows are never used in few-shot prompts or retrieval.
 
 | Metric | Rules-only | Rules + Gemini |
 | --- | --- | --- |
-| Slot accuracy (ID/OD/Width) | 94.7% | SKIPPED |
-| Ask accuracy | 95.0% | SKIPPED |
-| Full-slot exact match errors | 5 | SKIPPED |
+| Slot accuracy (ID/OD/Width) | 95.7% | SKIPPED |
+| Ask accuracy | 96.0% | SKIPPED |
+| Full-slot exact match errors | 4 | SKIPPED |
 
 ## By language (rules-only)
 
 | Language | n | Slot acc | Ask acc | Wrong-number |
 | --- | --- | --- | --- | --- |
-| en | 89 | 95.1% | 95.5% | 0.0% |
+| en | 89 | 96.3% | 96.6% | 0.0% |
 | hi | 4 | 100.0% | 100.0% | 0.0% |
 | mixed | 2 | 100.0% | 100.0% | 0.0% |
 | mr | 5 | 80.0% | 80.0% | 0.0% |
@@ -30,18 +30,17 @@ Held-out eval rows are never used in few-shot prompts or retrieval.
 
 | Tag | n | Slot acc | Ask acc | Wrong-number |
 | --- | --- | --- | --- | --- |
-| noisy | 15 | 71.1% | 73.3% | 0.0% |
+| noisy | 15 | 77.8% | 80.0% | 0.0% |
 | long-sentence | 7 | 100.0% | 100.0% | 0.0% |
 | partial | 6 | 83.3% | 100.0% | 0.0% |
 | inches | 1 | 100.0% | 100.0% | 0.0% |
 
 ## Top failure clusters (rules-only)
 
-### Cluster: `noisy` (n=4)
+### Cluster: `noisy` (n=3)
 
-Suggested fix locus: **parseQuery.ts / normalize.ts rules**
+Suggested fix locus: **number-words.json (and native TODO_CONFIRM review)**
 
-- `eval-0041` (en, ask-mismatch): "oil seal 3 5 by 5 5 by 7 but stt glued wrong spacing"
 - `eval-0044` (en, ask-mismatch): "need seal tree five by five five by seven"
 - `eval-0049` (en, ask-mismatch): "seal size is 3 5 by 5 5 by 7 digit by digit"
 - `eval-0052` (en, ask-mismatch): "inner diameter thrity five outer fiftyfive width seven"
