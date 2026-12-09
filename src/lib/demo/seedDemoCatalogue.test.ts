@@ -30,11 +30,19 @@ describe("resolveDemoSeedEnv", () => {
   it("prefers SUPABASE_* names", () => {
     clearEnv();
     try {
-      expect(resolveDemoSeedEnv().error).toBe("missing_SUPABASE_URL");
+      const missingUrl = resolveDemoSeedEnv();
+      expect(missingUrl.ok).toBe(false);
+      if (!missingUrl.ok) {
+        expect(missingUrl.error).toBe("missing_SUPABASE_URL");
+      }
+
       process.env.SUPABASE_URL = "https://example.supabase.co";
-      expect(resolveDemoSeedEnv().error).toBe(
-        "missing_SUPABASE_SERVICE_ROLE_KEY",
-      );
+      const missingKey = resolveDemoSeedEnv();
+      expect(missingKey.ok).toBe(false);
+      if (!missingKey.ok) {
+        expect(missingKey.error).toBe("missing_SUPABASE_SERVICE_ROLE_KEY");
+      }
+
       process.env.SUPABASE_SERVICE_ROLE_KEY = "role-key-placeholder";
       const ok = resolveDemoSeedEnv();
       expect(ok.ok).toBe(true);
