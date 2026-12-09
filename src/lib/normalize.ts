@@ -630,6 +630,51 @@ function readRunCell(tokens: string[], i: number): { cell: RunCell; len: number 
 }
 
 /**
+ * If a 2-cell "by" run is preceded by a broken lead (unknown / incomplete compound
+ * then sep), expand to a 3-cell run with a null first slot so we ask instead of
+ * shifting OD/Width into ID/OD (S4 — never invent a size).
+ */
+function brokenLeadBeforeRun(
+  tokens: string[],
+  runStart: number,
+  soft: boolean,
+): { start: number; cell: RunCell } | null {
+  let j = runStart - 1;
+  if (j < 0 || !isActiveSizeSep(tokens, j, soft)) return null;
+  while (j >= 0 && isActiveSizeSep(tokens, j, soft)) j -= 1;
+  if (j < 0) return null;
+  const end = j;
+  while (
+    j >= 0 &&
+    !isActiveSizeSep(tokens, j, soft) &&
+    !isIgnoredWord(tokens[j]!) &&
+    !isFiller(tokens[j]!) &&
+    !isProduct(tokens[j]!) &&
+    !isMaterial(tokens[j]!) &&
+    !isProfile(tokens[j]!) &&
+    !matchLabelAt(tokens, j)
+  ) {
+    j -= 1;
+  }
+  const leadStart = j + 1;
+  if (leadStart > end) return null;
+  const num = readNumberAt(tokens, leadStart);
+  // Complete number covering the lead → not broken (should have been part of a longer run).
+  if (num && num.found.value !== null && leadStart + num.len - 1 === end) return null;
+  const raw = tokens.slice(leadStart, end + 1).join(" ");
+  return {
+    start: leadStart,
+    cell: {
+      value: null,
+      raw,
+      outOfRange: false,
+      insideUnknown: raw,
+      langs: [],
+    },
+  };
+}
+
+/**
  * Find size runs: number (sep number){1,2} with only active separators between cells.
  * Words outside the run do not break the search.
  */
@@ -673,6 +718,13 @@ function findSizeRuns(
     // A run needs at least two cells linked by a sep (N sep N) or three.
     // Prefer runs that used a separator (cells.length >= 2).
     if (cells.length >= 2) {
+      if (cells.length === 2) {
+        const lead = brokenLeadBeforeRun(tokens, i, soft);
+        if (lead) {
+          cells.unshift(lead.cell);
+          i = lead.start;
+        }
+      }
       runs.push({ cells, start: i, end: j });
       for (let k = i; k < j; k += 1) covered.add(k);
       i = j;

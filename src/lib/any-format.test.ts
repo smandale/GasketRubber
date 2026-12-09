@@ -53,6 +53,18 @@ describe("any-format size input", () => {
     });
   });
 
+  it('STT noisy "thirty fie by fifty five by seven" → 35/55/7 (not shifted 55/7)', () => {
+    const n = normalizeSpokenSizes("oil seal thirty fie by fifty five by seven");
+    expect(n.slots).toEqual({ id_mm: 35, od_mm: 55, width_mm: 7 });
+    expect(n.askWhich).toBe(false);
+  });
+
+  it('STT noisy "pastish by panchavan by sat" → 35/55/7 (not shifted 55/7)', () => {
+    const n = normalizeSpokenSizes("bhai pastish by panchavan by sat wala");
+    expect(n.slots).toEqual({ id_mm: 35, od_mm: 55, width_mm: 7 });
+    expect(n.askWhich).toBe(false);
+  });
+
   it('"sade sat" → 7.5', () => {
     const n = normalizeSpokenSizes("sade sat");
     expect(n.unassigned.some((u) => u.value === 7.5)).toBe(true);
