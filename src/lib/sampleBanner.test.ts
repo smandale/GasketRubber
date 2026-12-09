@@ -33,10 +33,30 @@ describe("sample banner catalogue gate", () => {
 });
 
 describe("demo seed / remove scripts (static)", () => {
-  it("seed allows same project only with DEMO_ALLOW_SAME_PROJECT=true", () => {
+  it("shared seed lib tags DEMO_SYNTHETIC and gates same-project", () => {
+    const lib = readFileSync(
+      resolve(__dirname, "demo/seedDemoCatalogue.ts"),
+      "utf8",
+    );
+    expect(lib).toContain("DEMO_ALLOW_SAME_PROJECT");
+    expect(lib).toContain('DATA_ORIGIN = "DEMO_SYNTHETIC"');
+    expect(lib).toContain("missing_DEMO_SUPABASE_URL");
+  });
+
+  it("API seed route requires header and DEMO_ALLOW_SAME_PROJECT", () => {
+    const route = readFileSync(
+      resolve(__dirname, "../app/api/demo/seed/route.ts"),
+      "utf8",
+    );
+    expect(route).toContain("x-demo-seed");
+    expect(route).toContain("requireAllowSame: true");
+    expect(route).toContain("already_seeded");
+    expect(route).not.toContain("DEMO_SUPABASE_SERVICE_ROLE_KEY}");
+  });
+
+  it("CLI seed script uses shared lib and prints counts only", () => {
     const src = readFileSync(resolve(__dirname, "../../scripts/seed-demo.ts"), "utf8");
-    expect(src).toContain("DEMO_ALLOW_SAME_PROJECT");
-    expect(src).toContain("data_origin: \"DEMO_SYNTHETIC\"");
+    expect(src).toContain("runDemoSeed");
     expect(src).toContain("Missing env name: DEMO_SUPABASE_URL");
   });
 

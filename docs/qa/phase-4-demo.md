@@ -13,18 +13,38 @@
 | Unknown size → no confirmed match | PASS | |
 | DEMO rows expose data_origin + illustration label | PASS | |
 | Placeholder temp/pressure/speed not shown as ratings | PASS | missing_fields Not specified |
-| `npm test` | PASS | 155 tests |
+| `npm test` | PASS | 155+ tests |
 
-## DEMO database seed: BLOCKED (loader only)
+## DEMO database seed
 
 | Item | Status | Notes |
 | --- | --- | --- |
 | Migration applied to DEMO project | PASS | Owner pasted SQL and replied **done**. |
-| `npx tsx scripts/seed-demo.ts` | BLOCKED | Names bound for published app, but **absent from this VM** process env and `.env.local` (bindings do not inject into shell). |
-| products 84 / DEMO_SYNTHETIC 84 / image_id count | BLOCKED | Local JSON ready (84/84/84); DB counts await seed |
+| CLI `npm run seed:demo` | BLOCKED on VM | DEMO_* absent from shell; app bindings ≠ process env |
+| One-shot `POST /api/demo/seed` | READY (code) | Requires `DEMO_ALLOW_SAME_PROJECT=true`, DEMO_* names, header `x-demo-seed: once`; returns counts only |
+| products 84 / DEMO_SYNTHETIC 84 / image_id | AWAIT | Trigger once on host where DEMO_* are injected |
 | Same-project seed gate | PASS (code) | Allowed only when `DEMO_ALLOW_SAME_PROJECT=true` |
 | `scripts/remove-demo.ts` | PASS (code) | Requires `DEMO_CONFIRM_REMOVE=true`; **not run** (TC-25 OPEN) |
 | Buyer match demo-only while banner on | PASS | `sampleBanner.test.ts` |
+
+### Owner: one-time seed from the browser
+
+DEMO_* names are bound for the **published Cursor app** (not the agent VM shell). Prefer that host so secrets inject.
+
+1. Open the **buyer page** on the host that has DEMO_* (Cursor published app after republish, **or** Vercel Preview only if the same three names are set in Vercel → Project → Settings → Environment Variables for Preview).
+2. Open DevTools → Console.
+3. Run once:
+
+```js
+fetch("/api/demo/seed", {
+  method: "POST",
+  headers: { "x-demo-seed": "once" },
+}).then((r) => r.json()).then(console.log);
+```
+
+4. Expect JSON counts only, e.g. `{ ok: true, products_total: 84, demo_synthetic: 84, with_image_id: 84, … }`. No keys. A second call returns `already_seeded: true`.
+
+If the response is `missing_DEMO_*` / `missing_DEMO_ALLOW_SAME_PROJECT`, secrets are not injected on that host — use publish-app / bound Cursor app, or add the three names in Vercel Preview env (never paste values into chat).
 
 ## Import check: PASS
 
@@ -32,4 +52,4 @@ See `docs/data/demo-import-check.md` — 84 catalog rows, 7 training rows, no du
 
 ## Overall
 
-**PARTIAL PASS** — Part B code + migration PASS. Seed blocked until VM has DEMO_* names in process env or `.env.local`.
+**PARTIAL PASS** — Part B code + migration PASS. DB seed awaits one browser POST on a host with DEMO_* injected.

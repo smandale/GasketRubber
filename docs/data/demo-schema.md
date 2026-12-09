@@ -3,6 +3,7 @@
 Migration: `supabase/migrations/0001_demo_catalogue.sql`  
 Target: `DEMO_SUPABASE_URL` + `DEMO_SUPABASE_SERVICE_ROLE_KEY`.  
 Same URL as live `SUPABASE_URL` is allowed **only** when `DEMO_ALLOW_SAME_PROJECT=true` (TC-23 AMENDED).  
+Browser one-shot: `POST /api/demo/seed` with header `x-demo-seed: once` (requires `DEMO_ALLOW_SAME_PROJECT=true`; returns counts only). See `docs/qa/phase-4-demo.md`.  
 Remove demo before go-live with `scripts/remove-demo.ts` (TC-25 OPEN).
 
 ## Tables
