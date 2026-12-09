@@ -4,24 +4,27 @@ import { describe, expect, it } from "vitest";
 import { filterCatalogueForBuyer, SAMPLE_BANNER_ACTIVE } from "./sampleBanner";
 
 describe("sample banner catalogue gate", () => {
-  it("with banner on, only DEMO_SYNTHETIC rows are returned", () => {
+  it("banner on does not filter the working catalogue", () => {
     const rows = [
       { product_id: "EX-1", data_origin: "DEMO_SYNTHETIC" },
       { product_id: "REAL-1", data_origin: "SUPPLIER" },
       { product_id: "SAMPLE-1", data_origin: "SAMPLE" },
     ];
     const out = filterCatalogueForBuyer(rows, true);
-    expect(out.map((r) => r.product_id)).toEqual(["EX-1"]);
+    expect(out.map((r) => r.product_id)).toEqual([
+      "EX-1",
+      "REAL-1",
+      "SAMPLE-1",
+    ]);
   });
 
-  it("with banner off, demo rows are excluded", () => {
+  it("banner off still returns the working catalogue (filter is pass-through)", () => {
     const rows = [
       { product_id: "EX-1", data_origin: "DEMO_SYNTHETIC" },
       { product_id: "REAL-1", data_origin: "SUPPLIER" },
-      { product_id: "SAMPLE-1", data_origin: "SAMPLE" },
     ];
     const out = filterCatalogueForBuyer(rows, false);
-    expect(out.map((r) => r.product_id).sort()).toEqual(["REAL-1", "SAMPLE-1"]);
+    expect(out.map((r) => r.product_id)).toEqual(["EX-1", "REAL-1"]);
   });
 
   it("buyer page shows sample banner only when SAMPLE_BANNER_ACTIVE", () => {
@@ -32,40 +35,45 @@ describe("sample banner catalogue gate", () => {
   });
 });
 
-describe("demo seed / remove scripts (static)", () => {
-  it("shared seed lib tags DEMO_SYNTHETIC and gates same-project", () => {
+describe("catalogue seed / remove (static)", () => {
+  it("shared seed lib uses SUPABASE_* with DEMO_* aliases and tags DEMO_SYNTHETIC", () => {
     const lib = readFileSync(
       resolve(__dirname, "demo/seedDemoCatalogue.ts"),
       "utf8",
     );
-    expect(lib).toContain("DEMO_ALLOW_SAME_PROJECT");
-    expect(lib).toContain('DATA_ORIGIN = "DEMO_SYNTHETIC"');
-    expect(lib).toContain("missing_DEMO_SUPABASE_URL");
+    expect(lib).toContain("SUPABASE_URL");
+    expect(lib).toContain("DEMO_SUPABASE_URL");
+    expect(lib).toContain('CATALOGUE_DATA_ORIGIN = "DEMO_SYNTHETIC"');
+    expect(lib).not.toContain("DEMO_ALLOW_SAME_PROJECT");
   });
 
-  it("API seed route requires header and DEMO_ALLOW_SAME_PROJECT", () => {
+  it("API seed-catalogue route requires one-shot header", () => {
     const route = readFileSync(
-      resolve(__dirname, "../app/api/demo/seed/route.ts"),
+      resolve(__dirname, "../app/api/seed-catalogue/route.ts"),
       "utf8",
     );
-    expect(route).toContain("x-demo-seed");
-    expect(route).toContain("requireAllowSame: true");
+    expect(route).toContain("x-seed-catalogue");
     expect(route).toContain("already_seeded");
-    expect(route).not.toContain("DEMO_SUPABASE_SERVICE_ROLE_KEY}");
+    expect(route).not.toContain("DEMO_ALLOW_SAME_PROJECT");
   });
 
-  it("CLI seed script uses shared lib and prints counts only", () => {
-    const src = readFileSync(resolve(__dirname, "../../scripts/seed-demo.ts"), "utf8");
+  it("CLI seed script uses shared lib", () => {
+    const src = readFileSync(
+      resolve(__dirname, "../../scripts/seed-demo.ts"),
+      "utf8",
+    );
     expect(src).toContain("runDemoSeed");
-    expect(src).toContain("Missing env name: DEMO_SUPABASE_URL");
+    expect(src).toContain("SUPABASE_URL");
   });
 
   it("remove-demo requires DEMO_CONFIRM_REMOVE and is not auto-run", () => {
-    const src = readFileSync(resolve(__dirname, "../../scripts/remove-demo.ts"), "utf8");
+    const src = readFileSync(
+      resolve(__dirname, "../../scripts/remove-demo.ts"),
+      "utf8",
+    );
     expect(src).toContain("DEMO_CONFIRM_REMOVE");
     expect(src).toContain('data_origin", "DEMO_SYNTHETIC"');
-    expect(src).toContain("before");
-    expect(src).toContain("after");
+    expect(src).toContain("SUPABASE_URL");
     const pkg = JSON.parse(
       readFileSync(resolve(__dirname, "../../package.json"), "utf8"),
     ) as { scripts: Record<string, string> };

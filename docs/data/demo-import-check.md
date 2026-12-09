@@ -35,4 +35,4 @@ Images: `public/samples/Industrial_Seals_Image_Library/` from owner zip.
 
 ## Verdict
 
-Workbook is safe to load as `DEMO_SYNTHETIC` after migration + seed (requires `DEMO_SUPABASE_*` env names).
+Workbook is safe to load as working catalogue (rows marked `DEMO_SYNTHETIC` for later cleanup) after migration + seed (`SUPABASE_*` or `DEMO_*` aliases).

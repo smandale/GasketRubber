@@ -1,5 +1,8 @@
 /**
- * Shared DEMO catalogue seed (CLI + POST /api/demo/seed).
+ * Shared catalogue seed (CLI + POST /api/seed-catalogue).
+ * Primary env: SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY.
+ * Optional aliases: DEMO_SUPABASE_URL + DEMO_SUPABASE_SERVICE_ROLE_KEY.
+ * Rows keep data_origin=DEMO_SYNTHETIC for later cleanup (TC-25).
  * Never logs or returns secret values.
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -15,57 +18,41 @@ export type DemoSeedCounts = {
 };
 
 export type DemoSeedEnvError =
-  | "missing_DEMO_SUPABASE_URL"
-  | "missing_DEMO_SUPABASE_SERVICE_ROLE_KEY"
-  | "missing_DEMO_ALLOW_SAME_PROJECT"
-  | "refusing_live_url_without_allow"
-  | "only_SUPABASE_URL_set";
+  | "missing_SUPABASE_URL"
+  | "missing_SUPABASE_SERVICE_ROLE_KEY";
 
 export type DemoSeedEnv = {
-  demoUrl: string;
-  demoKey: string;
-  allowSame: boolean;
-  sameAsLive: boolean;
+  url: string;
+  key: string;
 };
 
-const DATA_ORIGIN = "DEMO_SYNTHETIC";
+/** Removable marker for go-live cleanup via scripts/remove-demo.ts */
+export const CATALOGUE_DATA_ORIGIN = "DEMO_SYNTHETIC";
 const SOURCE_DOCUMENT = "Synthetic demo entry - no real datasheet";
 const MANUFACTURER = "DEMO Manufacturer - replace with real supplier";
 
-export function resolveDemoSeedEnv(options?: {
-  /** API one-shot path requires DEMO_ALLOW_SAME_PROJECT=true always. */
-  requireAllowSame?: boolean;
-}): { ok: true; env: DemoSeedEnv } | { ok: false; error: DemoSeedEnvError } {
-  const demoUrl = (process.env.DEMO_SUPABASE_URL ?? "").trim();
-  const demoKey = (process.env.DEMO_SUPABASE_SERVICE_ROLE_KEY ?? "").trim();
-  const liveUrl = (process.env.SUPABASE_URL ?? "").trim();
-  const allowSame =
-    (process.env.DEMO_ALLOW_SAME_PROJECT ?? "").trim().toLowerCase() === "true";
+export function resolveDemoSeedEnv():
+  | { ok: true; env: DemoSeedEnv }
+  | { ok: false; error: DemoSeedEnvError } {
+  const url = (
+    process.env.SUPABASE_URL ||
+    process.env.DEMO_SUPABASE_URL ||
+    ""
+  ).trim();
+  const key = (
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.DEMO_SUPABASE_SERVICE_ROLE_KEY ||
+    ""
+  ).trim();
 
-  if (!demoUrl && liveUrl) {
-    return { ok: false, error: "only_SUPABASE_URL_set" };
-  }
-  if (!demoUrl) return { ok: false, error: "missing_DEMO_SUPABASE_URL" };
-  if (!demoKey) {
-    return { ok: false, error: "missing_DEMO_SUPABASE_SERVICE_ROLE_KEY" };
-  }
-  if (options?.requireAllowSame && !allowSame) {
-    return { ok: false, error: "missing_DEMO_ALLOW_SAME_PROJECT" };
-  }
+  if (!url) return { ok: false, error: "missing_SUPABASE_URL" };
+  if (!key) return { ok: false, error: "missing_SUPABASE_SERVICE_ROLE_KEY" };
 
-  const sameAsLive = Boolean(liveUrl && demoUrl === liveUrl);
-  if (sameAsLive && !allowSame) {
-    return { ok: false, error: "refusing_live_url_without_allow" };
-  }
-
-  return {
-    ok: true,
-    env: { demoUrl, demoKey, allowSame, sameAsLive },
-  };
+  return { ok: true, env: { url, key } };
 }
 
 export function createDemoSeedClient(env: DemoSeedEnv): SupabaseClient {
-  return createClient(env.demoUrl, env.demoKey, {
+  return createClient(env.url, env.key, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
@@ -146,7 +133,7 @@ function buildProducts(
       r.Compatibility_Status != null ? String(r.Compatibility_Status) : null,
     engineering_notes:
       r.Engineering_Notes != null ? String(r.Engineering_Notes) : null,
-    data_origin: DATA_ORIGIN,
+    data_origin: CATALOGUE_DATA_ORIGIN,
     example_record: r.Example_Record != null ? String(r.Example_Record) : null,
     image_id: imageIdForIndex(imageIds, i),
   }));
@@ -176,7 +163,7 @@ export async function countDemoProducts(
   const { count: synth } = await client
     .from("products")
     .select("*", { count: "exact", head: true })
-    .eq("data_origin", DATA_ORIGIN);
+    .eq("data_origin", CATALOGUE_DATA_ORIGIN);
   const { count: withImage } = await client
     .from("products")
     .select("*", { count: "exact", head: true })
@@ -188,7 +175,7 @@ export async function countDemoProducts(
   };
 }
 
-/** Run full DEMO_SYNTHETIC upsert from the workbook. Returns counts only. */
+/** Upsert working catalogue from the workbook. Returns counts only. */
 export async function runDemoSeed(
   client: SupabaseClient,
 ): Promise<DemoSeedCounts> {
@@ -199,9 +186,8 @@ export async function runDemoSeed(
   }) as Array<Record<string, unknown>>;
 
   const products = buildProducts(catalog, imageIds);
-  // Hard guard: every product row must be DEMO_SYNTHETIC
-  if (products.some((p) => p.data_origin !== DATA_ORIGIN)) {
-    throw new Error("Refusing seed: non-DEMO_SYNTHETIC product rows");
+  if (products.some((p) => p.data_origin !== CATALOGUE_DATA_ORIGIN)) {
+    throw new Error("Refusing seed: rows missing removable data_origin marker");
   }
 
   const upserted = await upsertChunk(client, "products", products, "record_id");
@@ -224,7 +210,7 @@ export async function runDemoSeed(
       typical_use_cases:
         r.Typical_Use_Cases != null ? String(r.Typical_Use_Cases) : null,
       ai_rule: r.AI_Rule != null ? String(r.AI_Rule) : null,
-      data_origin: DATA_ORIGIN,
+      data_origin: CATALOGUE_DATA_ORIGIN,
     })),
     "material_code",
   );
@@ -245,7 +231,7 @@ export async function runDemoSeed(
         r.Important_Selection_Inputs != null
           ? String(r.Important_Selection_Inputs)
           : null,
-      data_origin: DATA_ORIGIN,
+      data_origin: CATALOGUE_DATA_ORIGIN,
     })),
     "product_type",
   );
@@ -268,7 +254,7 @@ export async function runDemoSeed(
         r.Validation_or_AI_Behaviour != null
           ? String(r.Validation_or_AI_Behaviour)
           : null,
-      data_origin: DATA_ORIGIN,
+      data_origin: CATALOGUE_DATA_ORIGIN,
     })),
     "field_name",
   );
@@ -290,7 +276,7 @@ export async function runDemoSeed(
       compound_grade: r.Compound_Grade != null ? String(r.Compound_Grade) : null,
       last_reviewed: r.Last_Reviewed != null ? String(r.Last_Reviewed) : null,
       notes: r.Notes != null ? String(r.Notes) : null,
-      data_origin: DATA_ORIGIN,
+      data_origin: CATALOGUE_DATA_ORIGIN,
     })),
   );
   if (cErr) throw new Error(`compatibility_entries failed: ${cErr.message}`);
@@ -325,7 +311,7 @@ export async function runDemoSeed(
           ? String(r.Expected_Response_or_Followup)
           : null,
       match_class: r.Match_Class != null ? String(r.Match_Class) : null,
-      data_origin: DATA_ORIGIN,
+      data_origin: CATALOGUE_DATA_ORIGIN,
     })),
     "training_id",
   );

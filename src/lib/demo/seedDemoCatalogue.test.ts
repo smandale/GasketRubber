@@ -3,22 +3,23 @@ import { resolveDemoSeedEnv } from "./seedDemoCatalogue";
 
 describe("resolveDemoSeedEnv", () => {
   const keys = [
+    "SUPABASE_URL",
+    "SUPABASE_SERVICE_ROLE_KEY",
     "DEMO_SUPABASE_URL",
     "DEMO_SUPABASE_SERVICE_ROLE_KEY",
     "DEMO_ALLOW_SAME_PROJECT",
-    "SUPABASE_URL",
   ] as const;
 
   const snapshot: Record<string, string | undefined> = {};
 
-  function clearDemoEnv() {
+  function clearEnv() {
     for (const k of keys) {
       snapshot[k] = process.env[k];
       delete process.env[k];
     }
   }
 
-  function restoreDemoEnv() {
+  function restoreEnv() {
     for (const k of keys) {
       const v = snapshot[k];
       if (v === undefined) delete process.env[k];
@@ -26,46 +27,44 @@ describe("resolveDemoSeedEnv", () => {
     }
   }
 
-  it("refuses when DEMO names missing", () => {
-    clearDemoEnv();
+  it("prefers SUPABASE_* names", () => {
+    clearEnv();
     try {
-      expect(resolveDemoSeedEnv().error).toBe("missing_DEMO_SUPABASE_URL");
-      process.env.DEMO_SUPABASE_URL = "https://example.supabase.co";
+      expect(resolveDemoSeedEnv().error).toBe("missing_SUPABASE_URL");
+      process.env.SUPABASE_URL = "https://example.supabase.co";
       expect(resolveDemoSeedEnv().error).toBe(
-        "missing_DEMO_SUPABASE_SERVICE_ROLE_KEY",
+        "missing_SUPABASE_SERVICE_ROLE_KEY",
       );
-    } finally {
-      restoreDemoEnv();
-    }
-  });
-
-  it("API path requires DEMO_ALLOW_SAME_PROJECT=true", () => {
-    clearDemoEnv();
-    try {
-      process.env.DEMO_SUPABASE_URL = "https://example.supabase.co";
-      process.env.DEMO_SUPABASE_SERVICE_ROLE_KEY = "role-key-placeholder";
-      expect(resolveDemoSeedEnv({ requireAllowSame: true }).error).toBe(
-        "missing_DEMO_ALLOW_SAME_PROJECT",
-      );
-      process.env.DEMO_ALLOW_SAME_PROJECT = "true";
-      const ok = resolveDemoSeedEnv({ requireAllowSame: true });
+      process.env.SUPABASE_SERVICE_ROLE_KEY = "role-key-placeholder";
+      const ok = resolveDemoSeedEnv();
       expect(ok.ok).toBe(true);
+      if (ok.ok) expect(ok.env.url).toBe("https://example.supabase.co");
     } finally {
-      restoreDemoEnv();
+      restoreEnv();
     }
   });
 
-  it("refuses live URL match without allow flag", () => {
-    clearDemoEnv();
+  it("accepts DEMO_* as aliases", () => {
+    clearEnv();
     try {
-      process.env.DEMO_SUPABASE_URL = "https://same.supabase.co";
-      process.env.SUPABASE_URL = "https://same.supabase.co";
-      process.env.DEMO_SUPABASE_SERVICE_ROLE_KEY = "role-key-placeholder";
-      expect(resolveDemoSeedEnv().error).toBe(
-        "refusing_live_url_without_allow",
-      );
+      process.env.DEMO_SUPABASE_URL = "https://alias.supabase.co";
+      process.env.DEMO_SUPABASE_SERVICE_ROLE_KEY = "alias-key";
+      const ok = resolveDemoSeedEnv();
+      expect(ok.ok).toBe(true);
+      if (ok.ok) expect(ok.env.url).toBe("https://alias.supabase.co");
     } finally {
-      restoreDemoEnv();
+      restoreEnv();
+    }
+  });
+
+  it("does not require DEMO_ALLOW_SAME_PROJECT", () => {
+    clearEnv();
+    try {
+      process.env.SUPABASE_URL = "https://example.supabase.co";
+      process.env.SUPABASE_SERVICE_ROLE_KEY = "role-key-placeholder";
+      expect(resolveDemoSeedEnv().ok).toBe(true);
+    } finally {
+      restoreEnv();
     }
   });
 });

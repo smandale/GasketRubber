@@ -1,35 +1,27 @@
-# Demo catalogue schema
+# Catalogue schema (synthetic working data)
 
-Migration: `supabase/migrations/0001_demo_catalogue.sql`  
-Target: `DEMO_SUPABASE_URL` + `DEMO_SUPABASE_SERVICE_ROLE_KEY`.  
-Same URL as live `SUPABASE_URL` is allowed **only** when `DEMO_ALLOW_SAME_PROJECT=true` (TC-23 AMENDED).  
-Browser one-shot: `POST /api/demo/seed` with header `x-demo-seed: once` (requires `DEMO_ALLOW_SAME_PROJECT=true`; returns counts only). See `docs/qa/phase-4-demo.md`.  
-Remove demo before go-live with `scripts/remove-demo.ts` (TC-25 OPEN).
+Target: `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` (optional aliases `DEMO_SUPABASE_*`).  
+Browser one-shot: `POST /api/seed-catalogue` with header `x-seed-catalogue: once` (returns counts only).  
+Remove marked rows before go-live with `scripts/remove-demo.ts` (TC-25 OPEN). Soft SAMPLE banner stays until the owner removes it.
 
 ## Tables
 
-| Table | Sheet / purpose |
-| --- | --- |
-| `products` | Product_Catalog (84 rows) |
-| `product_materials` | Material_Guide |
-| `product_type_guide` | Product_Type_Guide |
-| `operating_conditions` | Operating_Conditions |
-| `compatibility_entries` | Compatibility_Matrix |
-| `search_examples` | AI_Search_Training |
-
-Dropdown_Values and Data_Dictionary are documentation in the workbook only (not loaded).
+- `products` — primary catalogue (record_id unique)
+- `product_materials`
+- `product_type_guide`
+- `operating_conditions`
+- `compatibility_entries`
+- `search_examples`
 
 ## Security
 
-- RLS enabled on every table.
-- **No policies** → deny by default for anon/authenticated.
-- Only the server service role (DEMO key) reads/writes.
-- Never commit DEMO or live keys. Never use live `SUPABASE_URL` for this seed.
+- RLS on every table, deny by default, no public policies.
+- Only server-side service role reads/writes.
+- Never commit keys. Never log secret values.
 
-## Buyer-safe rules
+## Data rules
 
-- Every product row: `data_origin = 'DEMO_SYNTHETIC'`, `source_document = 'Synthetic demo entry - no real datasheet'`.
-- Compatibility “Illustrative - NOT verified” is stored; matcher never treats it as approved evidence.
-- Placeholder temp/pressure/speed may be stored; buyer UI shows **Not specified** until a real datasheet is linked.
-- Images are illustrations (`image_id` → `public/samples/...`); never confirm dimension or identity.
-- Price / GST / real supplier fields stay null / not loaded.
+- Every product row: `data_origin = 'DEMO_SYNTHETIC'` (removable marker), `source_document = 'Synthetic demo entry - no real datasheet'`.
+- Placeholder temps/pressures/speeds shown as "Not specified".
+- Compatibility "Illustrative - NOT verified" never treated as approved.
+- Buyer match uses the full working catalogue; banner does not filter rows.

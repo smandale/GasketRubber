@@ -1,6 +1,7 @@
 /**
- * Delete only rows where data_origin = "DEMO_SYNTHETIC" from every demo table.
- * Requires DEMO_SUPABASE_URL + DEMO_SUPABASE_SERVICE_ROLE_KEY.
+ * Delete only rows where data_origin = "DEMO_SYNTHETIC" from catalogue tables.
+ * Primary: SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY.
+ * Aliases: DEMO_SUPABASE_URL + DEMO_SUPABASE_SERVICE_ROLE_KEY.
  * Requires DEMO_CONFIRM_REMOVE=true.
  * Prints row counts before/after. Never prints keys or secrets.
  *
@@ -31,24 +32,31 @@ function loadEnvLocal(): void {
 
 loadEnvLocal();
 
-const DEMO_URL = process.env.DEMO_SUPABASE_URL?.trim() ?? "";
-const DEMO_KEY = process.env.DEMO_SUPABASE_SERVICE_ROLE_KEY?.trim() ?? "";
-const CONFIRM = (process.env.DEMO_CONFIRM_REMOVE ?? "").trim().toLowerCase() === "true";
-const LIVE_URL = process.env.SUPABASE_URL?.trim() ?? "";
-const ALLOW_SAME =
-  (process.env.DEMO_ALLOW_SAME_PROJECT ?? "").trim().toLowerCase() === "true";
+const URL = (
+  process.env.SUPABASE_URL ||
+  process.env.DEMO_SUPABASE_URL ||
+  ""
+).trim();
+const KEY = (
+  process.env.SUPABASE_SERVICE_ROLE_KEY ||
+  process.env.DEMO_SUPABASE_SERVICE_ROLE_KEY ||
+  ""
+).trim();
+const CONFIRM =
+  (process.env.DEMO_CONFIRM_REMOVE ?? "").trim().toLowerCase() === "true";
 
 function die(msg: string): never {
   console.error(msg);
   process.exit(1);
 }
 
-if (!CONFIRM) die("Refusing: set DEMO_CONFIRM_REMOVE=true to delete DEMO_SYNTHETIC rows.");
-if (!DEMO_URL) die("Missing env name: DEMO_SUPABASE_URL");
-if (!DEMO_KEY) die("Missing env name: DEMO_SUPABASE_SERVICE_ROLE_KEY");
-if (LIVE_URL && DEMO_URL === LIVE_URL && !ALLOW_SAME) {
+if (!CONFIRM) {
+  die("Refusing: set DEMO_CONFIRM_REMOVE=true to delete DEMO_SYNTHETIC rows.");
+}
+if (!URL) die("Missing env name: SUPABASE_URL (or alias DEMO_SUPABASE_URL)");
+if (!KEY) {
   die(
-    "Refusing: DEMO_SUPABASE_URL equals SUPABASE_URL without DEMO_ALLOW_SAME_PROJECT=true.",
+    "Missing env name: SUPABASE_SERVICE_ROLE_KEY (or alias DEMO_SUPABASE_SERVICE_ROLE_KEY)",
   );
 }
 
@@ -61,7 +69,7 @@ const TABLES = [
   "search_examples",
 ] as const;
 
-const client = createClient(DEMO_URL, DEMO_KEY, {
+const client = createClient(URL, KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 

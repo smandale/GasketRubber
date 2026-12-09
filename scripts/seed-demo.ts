@@ -1,7 +1,7 @@
 /**
- * Seed DEMO Supabase from data/seed/demo-catalogue.xlsx.
- * Requires DEMO_SUPABASE_URL + DEMO_SUPABASE_SERVICE_ROLE_KEY.
- * Refuses SUPABASE_URL / live project unless DEMO_ALLOW_SAME_PROJECT=true.
+ * Seed working catalogue into Supabase from data/seed/demo-catalogue.xlsx.
+ * Primary: SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY.
+ * Aliases: DEMO_SUPABASE_URL + DEMO_SUPABASE_SERVICE_ROLE_KEY.
  * Prints counts only — never keys.
  */
 import { existsSync, readFileSync } from "node:fs";
@@ -33,30 +33,16 @@ function loadEnvLocal(): void {
 
 loadEnvLocal();
 
-const resolved = resolveDemoSeedEnv({ requireAllowSame: false });
+const resolved = resolveDemoSeedEnv();
 if (!resolved.ok) {
   const messages: Record<string, string> = {
-    missing_DEMO_SUPABASE_URL: "Missing env name: DEMO_SUPABASE_URL",
-    missing_DEMO_SUPABASE_SERVICE_ROLE_KEY:
-      "Missing env name: DEMO_SUPABASE_SERVICE_ROLE_KEY",
-    missing_DEMO_ALLOW_SAME_PROJECT:
-      "Missing env name: DEMO_ALLOW_SAME_PROJECT (must be true for API seed)",
-    refusing_live_url_without_allow:
-      "Refusing: DEMO_SUPABASE_URL equals SUPABASE_URL. Set DEMO_ALLOW_SAME_PROJECT=true to allow (demo rows use data_origin=DEMO_SYNTHETIC).",
-    only_SUPABASE_URL_set:
-      "Refusing: only SUPABASE_URL is set. Demo seed requires DEMO_SUPABASE_URL.",
+    missing_SUPABASE_URL:
+      "Missing env name: SUPABASE_URL (or alias DEMO_SUPABASE_URL)",
+    missing_SUPABASE_SERVICE_ROLE_KEY:
+      "Missing env name: SUPABASE_SERVICE_ROLE_KEY (or alias DEMO_SUPABASE_SERVICE_ROLE_KEY)",
   };
   console.error(messages[resolved.error] ?? resolved.error);
   process.exit(1);
-}
-
-if (resolved.env.sameAsLive && resolved.env.allowSame) {
-  console.log(
-    JSON.stringify({
-      notice:
-        "DEMO_ALLOW_SAME_PROJECT=true: seeding DEMO_SYNTHETIC rows into the same project URL",
-    }),
-  );
 }
 
 const client = createDemoSeedClient(resolved.env);

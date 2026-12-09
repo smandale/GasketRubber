@@ -38,7 +38,7 @@ export type SampleSeal = {
 
 const IMAGE_LABEL = "Illustration (AI-generated, not a manufacturer photo)";
 
-/** Full in-memory pool (demo JSON + legacy sample). Buyer view is filtered by banner. */
+/** Full in-memory working catalogue (xlsx-derived JSON + legacy sample). */
 const cataloguePool: SampleSeal[] = [
   ...((Array.isArray(demoCatalogue) ? demoCatalogue : []) as SampleSeal[]),
   ...(sample as SampleSeal[]).map((row) => ({
@@ -48,6 +48,7 @@ const cataloguePool: SampleSeal[] = [
 ];
 
 function buyerCatalogue(): SampleSeal[] {
+  // Banner is soft UI only — does not restrict which rows buyers can match.
   return filterCatalogueForBuyer(cataloguePool, SAMPLE_BANNER_ACTIVE);
 }
 
