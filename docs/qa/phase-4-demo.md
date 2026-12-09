@@ -13,15 +13,15 @@
 | Unknown size → no confirmed match | PASS | |
 | DEMO rows expose data_origin + illustration label | PASS | |
 | Placeholder temp/pressure/speed not shown as ratings | PASS | missing_fields Not specified |
-| `npm test` | PASS | 150 tests |
+| `npm test` | PASS | 155 tests |
 
-## DEMO database seed: BLOCKED
+## DEMO database seed: BLOCKED (loader only)
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Migration applied to DEMO project | BLOCKED | No Supabase CLI. SQL: `supabase/migrations/0001_demo_catalogue.sql` — paste in DEMO SQL Editor, then reply **done**. |
-| `npx tsx scripts/seed-demo.ts` | BLOCKED | Names bound for published app, but **absent from this VM** process env and `.env.local` (bindings do not inject into shell). Need local `.env.local` with those names for loader/migration from agents. |
-| products 84 / DEMO_SYNTHETIC 84 / image_id count | BLOCKED | Awaits seed |
+| Migration applied to DEMO project | PASS | Owner pasted SQL and replied **done**. |
+| `npx tsx scripts/seed-demo.ts` | BLOCKED | Names bound for published app, but **absent from this VM** process env and `.env.local` (bindings do not inject into shell). |
+| products 84 / DEMO_SYNTHETIC 84 / image_id count | BLOCKED | Local JSON ready (84/84/84); DB counts await seed |
 | Same-project seed gate | PASS (code) | Allowed only when `DEMO_ALLOW_SAME_PROJECT=true` |
 | `scripts/remove-demo.ts` | PASS (code) | Requires `DEMO_CONFIRM_REMOVE=true`; **not run** (TC-25 OPEN) |
 | Buyer match demo-only while banner on | PASS | `sampleBanner.test.ts` |
@@ -32,4 +32,4 @@ See `docs/data/demo-import-check.md` — 84 catalog rows, 7 training rows, no du
 
 ## Overall
 
-**PARTIAL PASS** — UI + local demo catalogue matcher PASS. DEMO DB apply/seed blocked on missing env names.
+**PARTIAL PASS** — Part B code + migration PASS. Seed blocked until VM has DEMO_* names in process env or `.env.local`.
