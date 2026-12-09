@@ -47,6 +47,9 @@ export type MatchResult = {
   missing_fields: string[];
   allowed_actions: AllowedAction[];
   label_key?: string;
+  data_origin?: string;
+  image_id?: string | null;
+  image_label?: string;
 };
 
 export type DetectedLanguageField = "en" | "hi" | "mr" | "unknown";

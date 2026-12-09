@@ -6,10 +6,11 @@ import type {
   MatchResult,
   ResultState,
 } from "@/contracts/result";
+import demoCatalogue from "@/data/demo-catalogue-products.json";
+import sample from "@/data/sample-oil-seals.json";
 import { detectLanguage } from "@/lib/detectLanguage";
 import { normalizeSpokenSizes } from "@/lib/normalize";
-import { missingDimensions, parseQuery } from "@/lib/parseQuery";
-import sample from "@/data/sample-oil-seals.json";
+import { missingDimensions } from "@/lib/parseQuery";
 
 export type SampleSeal = {
   product_id: string;
@@ -26,9 +27,18 @@ export type SampleSeal = {
   datasheet_id: string | null;
   source_document: string;
   last_verified_at: string | null;
+  data_origin?: string;
+  image_id?: string | null;
+  compatibility_status?: string | null;
 };
 
-const catalogue = sample as SampleSeal[];
+const IMAGE_LABEL = "Illustration (AI-generated, not a manufacturer photo)";
+
+/** Prefer demo synthetic catalogue when present; else Phase-2 sample. */
+const catalogue: SampleSeal[] =
+  Array.isArray(demoCatalogue) && demoCatalogue.length > 0
+    ? (demoCatalogue as SampleSeal[])
+    : (sample as SampleSeal[]);
 
 const CHECKLIST = [
   "checklist.verify_material",
@@ -39,6 +49,10 @@ const CHECKLIST = [
 ];
 
 function productMissingFields(p: SampleSeal): string[] {
+  // Demo placeholders are never shown as ratings — always Not specified in buyer UI.
+  if (p.data_origin === "DEMO_SYNTHETIC") {
+    return ["temperature", "fluid", "speed", "pressure"];
+  }
   const fields: Array<keyof SampleSeal> = [
     "material",
     "temperature",
@@ -79,6 +93,8 @@ function isExact(p: SampleSeal, q: ExtractedQuery): boolean {
 }
 
 function hasEvidence(p: SampleSeal): boolean {
+  // Illustrative compatibility is never approved evidence.
+  if (p.data_origin === "DEMO_SYNTHETIC") return false;
   return Boolean(p.cross_reference_id || p.datasheet_id);
 }
 
@@ -119,12 +135,15 @@ function toResult(
     missing_fields: productMissingFields(p),
     allowed_actions: actions,
     label_key,
+    data_origin: p.data_origin ?? "SAMPLE",
+    image_id: p.image_id ?? null,
+    image_label: p.image_id ? IMAGE_LABEL : undefined,
   };
 }
 
 /**
  * In-memory matcher implementing docs/rules/FOUR-STATES.md exactly.
- * Returns product ids only from the sample catalogue.
+ * Catalogue: demo synthetic JSON (or sample fallback). Rules unchanged.
  */
 export function matchText(rawText: string): MatchResponse {
   const lang = detectLanguage(rawText);
@@ -133,12 +152,17 @@ export function matchText(rawText: string): MatchResponse {
   const query = { ...normalized.slots, raw_text: rawText };
   const missing = missingDimensions(query);
   if (missing.length > 0) {
+    const widthOnly = missing.length === 1 && missing[0] === "width_mm";
     return {
       type: "ask",
       missing_fields: missing,
-      messages: [{ key: "ask.missing_dimension", params: { fields: missing.join(",") } }],
+      messages: [
+        widthOnly
+          ? { key: "ask.please_give_width" }
+          : { key: "ask.missing_dimension", params: { fields: missing.join(",") } },
+      ],
       query,
-      detected_language: lang.language,
+      detected_language: lang.language === "mixed" ? "unknown" : lang.language,
       language_reason: lang.reason,
     };
   }
@@ -154,7 +178,7 @@ export function matchText(rawText: string): MatchResponse {
       messages: [{ key: "result.exact_match" }],
       query,
       rule_fired: "S2.exact_dimensional_match",
-      detected_language: lang.language,
+      detected_language: lang.language === "mixed" ? "unknown" : lang.language,
       language_reason: lang.reason,
     };
   }
@@ -171,7 +195,7 @@ export function matchText(rawText: string): MatchResponse {
       messages: [{ key: "result.verified_alternative" }],
       query,
       rule_fired: "S2.verified_alternative",
-      detected_language: lang.language,
+      detected_language: lang.language === "mixed" ? "unknown" : lang.language,
       language_reason: lang.reason,
     };
   }
@@ -192,7 +216,7 @@ export function matchText(rawText: string): MatchResponse {
       messages: [{ key: "result.candidate_for_review" }],
       query,
       rule_fired: "S2.candidate_for_review",
-      detected_language: lang.language,
+      detected_language: lang.language === "mixed" ? "unknown" : lang.language,
       language_reason: lang.reason,
     };
   }
@@ -205,7 +229,7 @@ export function matchText(rawText: string): MatchResponse {
     messages: [{ key: "result.no_confirmed_match" }],
     query,
     rule_fired: "S2.no_confirmed_match",
-    detected_language: lang.language,
+    detected_language: lang.language === "mixed" ? "unknown" : lang.language,
     language_reason: lang.reason,
   };
 }
@@ -213,4 +237,8 @@ export function matchText(rawText: string): MatchResponse {
 export function matchFromCatalogueOnly(ids: string[]): boolean {
   const allowed = new Set(catalogue.map((p) => p.product_id));
   return ids.every((id) => allowed.has(id));
+}
+
+export function getCatalogueSize(): number {
+  return catalogue.length;
 }

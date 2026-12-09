@@ -10,13 +10,15 @@
     "test": "vitest run",
     "test:mobile": "playwright test",
     "nlp:eval": "tsx scripts/nlp-train-eval.ts",
-    "nlp:export-finetune": "tsx scripts/export-finetune.ts"
+    "nlp:export-finetune": "tsx scripts/export-finetune.ts",
+    "seed:demo": "tsx scripts/seed-demo.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
     "next": "^16.5.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",

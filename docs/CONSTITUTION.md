@@ -42,6 +42,8 @@ Unknown GST rates, HSN codes, seal ratings, prices, and supplier terms are marke
 - TC-16 production hosting plans: OPEN — Vercel free plan is for non-commercial use (check current terms). Supabase free projects can pause when inactive. Real orders need paid plans. hanuman writes the cost analysis only at go-live, and only when the owner asks.
 - TC-17 UI-first order: CONFIRMED — UI-first order approved by owner on 2026-12-07; sample data only until Phase 4.
 - TC-18 buyer voice vs Shruti lab: CONFIRMED — Buyer voice uses browser speech. Shruti stays on the internal lab page until a Marathi accuracy test passes and the owner approves it. Any on-device model must load in the background on Wi-Fi with no progress shown to buyers.
+- TC-23 demo catalogue: CONFIRMED — Demo catalogue loaded into a separate test database only. Real supplier data replaces it through the same loader after TC-01 is resolved.
+- TC-24 buyer language UI: CONFIRMED — No language buttons on the buyer page. Language is detected from the buyer's words; the UI follows the detected language.
 
 ## 9. Business
 - Single business in India.
