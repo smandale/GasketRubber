@@ -37,3 +37,6 @@ next-env.d.ts
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# NLP fine-tuning exports (generated locally)
+/data/nlp/exports/
