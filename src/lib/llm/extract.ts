@@ -2,14 +2,13 @@
  * Gemini free-tier size extraction fallback. SERVER-SIDE ONLY.
  * Do not import this module from client components.
  */
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import {
   hasThreeValidSlots,
   normalizeSpokenSizes,
   type NormalizeResult,
   type SizeSlots,
 } from "@/lib/normalize";
+import { selectFewshot, type FewshotPick } from "@/lib/llm/fewshot";
 import { allowLlmCall } from "@/lib/llm/rateLimit";
 import { stripPersonalData } from "@/lib/llm/sanitize";
 import { isTraceableSize, isValidMm } from "@/lib/llm/traceable";
@@ -47,23 +46,6 @@ export function isLlmFallbackEnabled(): boolean {
   return true;
 }
 
-function loadFewshot(): Array<{ text: string; expected: SizeSlots }> {
-  try {
-    const path = join(process.cwd(), "docs/qa/gold-set/queries.jsonl");
-    const raw = readFileSync(path, "utf8");
-    return raw
-      .split("\n")
-      .map((l) => l.trim())
-      .filter(Boolean)
-      .map((l) => JSON.parse(l) as { split: string; text: string; expected: SizeSlots })
-      .filter((r) => r.split === "fewshot")
-      .slice(0, 20)
-      .map((r) => ({ text: r.text, expected: r.expected }));
-  } catch {
-    return [];
-  }
-}
-
 function needsFallback(rule: NormalizeResult): boolean {
   if (rule.multipleRuns) return true;
   if (!hasThreeValidSlots(rule.slots)) return true;
@@ -72,7 +54,7 @@ function needsFallback(rule: NormalizeResult): boolean {
   return false;
 }
 
-function buildSystemInstruction(fewshot: Array<{ text: string; expected: SizeSlots }>): string {
+function buildSystemInstruction(fewshot: FewshotPick[]): string {
   const examples = fewshot
     .map(
       (f) =>
@@ -80,9 +62,9 @@ function buildSystemInstruction(fewshot: Array<{ text: string; expected: SizeSlo
           id_mm: f.expected.id_mm,
           od_mm: f.expected.od_mm,
           width_mm: f.expected.width_mm,
-          product_type: null,
-          material: null,
-          unclear: [],
+          product_type: f.expected.product_type,
+          material: f.expected.material,
+          unclear: f.expect_ask ? ["incomplete_or_unsure"] : [],
         })}`,
     )
     .join("\n\n");
@@ -91,10 +73,11 @@ function buildSystemInstruction(fewshot: Array<{ text: string; expected: SizeSlo
     "Return ONLY JSON matching the schema.",
     "Extract only sizes literally present in the sentence (digits or number words).",
     "Use null when unsure. Never invent numbers. Never guess.",
+    "If the sentence has no size, or only a partial size, return nulls and list unclear tokens.",
     "Never output product ids, catalogue links, prices, availability, or match advice.",
     "id_mm is inner diameter, od_mm outer diameter, width_mm width/thickness in millimetres.",
     "If a unit is inch, convert to mm (1 inch = 25.4 mm) only when the inch figure is present.",
-    "Examples:",
+    "Examples (dynamically retrieved; follow the same discipline):",
     examples,
   ].join("\n");
 }
@@ -287,7 +270,8 @@ export async function extractSizes(
   }
 
   try {
-    const fewshot = loadFewshot();
+    // Dynamic few-shot from data/nlp/train.jsonl only (never eval.jsonl).
+    const fewshot = selectFewshot(cleaned, { k: 12 });
     const system = buildSystemInstruction(fewshot);
     const parsed = await callGeminiWithRetry(cleaned, system);
     const aiSlots: SizeSlots = {
