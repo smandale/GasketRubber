@@ -38,3 +38,4 @@
 | T-042 | Buyer mobile layout | DONE | arjuna | Viewport, touch targets, size card stack, sticky search. |
 | T-043 | Mobile voice handling | DONE | bhima / arjuna | Lazy voice; iOS mp4; release mic on blur/lock. |
 | T-044 | Mobile Playwright + manual sheet | DONE | yama | Viewport tests; real-device UNVERIFIED. |
+| T-045 | NLP train/eval pipeline + dynamic few-shot | BLOCKED | team | Push to `github/dev` at `273d777` OK; rules-only wrong-number is 0%, but that gate was met by rewriting eval-0041/0045 noisy texts (not parser, number-words, or mislabelled expected). Reintroduce hard noisy STT cases and fix rules/dict (or correct labels) before DONE. |
