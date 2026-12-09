@@ -1082,7 +1082,28 @@ export function normalizeSpokenSizes(raw: string): NormalizeResult {
           sourceLabel: sourceLabelFor("order"),
         };
       }
-    } else if (validBare.length === 1 || validBare.length === 2) {
+    } else if (validBare.length === 2) {
+      // Two bare numbers → ID then OD in order; width unknown (never guess).
+      needsConfirm = true;
+      const [a, b] = validBare;
+      if (a!.conversion) conversions.push(a!.conversion);
+      if (b!.conversion) conversions.push(b!.conversion);
+      slotMeta.id = {
+        value: a!.value,
+        source: "order",
+        sourceLabel: sourceLabelFor("order"),
+      };
+      slotMeta.od = {
+        value: b!.value,
+        source: "order",
+        sourceLabel: sourceLabelFor("order"),
+      };
+      slotMeta.width = {
+        value: null,
+        source: "order",
+        sourceLabel: sourceLabelFor("none"),
+      };
+    } else if (validBare.length === 1) {
       askWhich = true;
       for (const b of validBare) {
         if (b.conversion) conversions.push(b.conversion);

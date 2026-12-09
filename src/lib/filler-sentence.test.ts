@@ -84,12 +84,11 @@ describe("filler sentences: find size run first", () => {
     expect(n.unknowns).toContain("sevn");
   });
 
-  it("Hinglish 'de do' does not become size 2; digits still parse; lang hi", () => {
+  it("Hinglish 'de do' → ID 35, OD 557, width unknown; lang hi", () => {
     const raw = "Mujhe Oil seal de do bus 35 Mein 557";
     const n = normalizeSpokenSizes(raw);
-    expect(n.slots).toEqual({ id_mm: null, od_mm: null, width_mm: null });
-    expect(n.unassigned.map((u) => u.value).sort((a, b) => a - b)).toEqual([35, 557]);
-    expect(n.askWhich).toBe(true);
+    expect(n.slots).toEqual({ id_mm: 35, od_mm: 557, width_mm: null });
+    expect(n.unassigned).toEqual([]);
     expect(n.slots.id_mm).not.toBe(2);
     expect(detectLanguage(raw).language).toBe("hi");
   });
