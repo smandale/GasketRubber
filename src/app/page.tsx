@@ -19,6 +19,7 @@ import {
   isAudioRecordingSupported,
   isBrowserSpeechSupported,
 } from "@/lib/voice/capabilities";
+import { SAMPLE_BANNER_ACTIVE } from "@/lib/sampleBanner";
 import { speechLangForUi } from "@/lib/voice/langs";
 import styles from "./page.module.css";
 
@@ -719,7 +720,9 @@ export default function Home() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.banner}>{t(displayLang, "sample_banner")}</div>
+      {SAMPLE_BANNER_ACTIVE ? (
+        <div className={styles.banner}>{t(displayLang, "sample_banner")}</div>
+      ) : null}
       {audioPathActive && (
         <div className={styles.testBanner} role="status">
           {t(displayLang, "voice_audio_test_banner")}

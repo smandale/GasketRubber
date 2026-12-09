@@ -11,6 +11,10 @@ import sample from "@/data/sample-oil-seals.json";
 import { detectLanguage } from "@/lib/detectLanguage";
 import { normalizeSpokenSizes } from "@/lib/normalize";
 import { missingDimensions } from "@/lib/parseQuery";
+import {
+  filterCatalogueForBuyer,
+  SAMPLE_BANNER_ACTIVE,
+} from "@/lib/sampleBanner";
 
 export type SampleSeal = {
   product_id: string;
@@ -34,11 +38,18 @@ export type SampleSeal = {
 
 const IMAGE_LABEL = "Illustration (AI-generated, not a manufacturer photo)";
 
-/** Prefer demo synthetic catalogue when present; else Phase-2 sample. */
-const catalogue: SampleSeal[] =
-  Array.isArray(demoCatalogue) && demoCatalogue.length > 0
-    ? (demoCatalogue as SampleSeal[])
-    : (sample as SampleSeal[]);
+/** Full in-memory pool (demo JSON + legacy sample). Buyer view is filtered by banner. */
+const cataloguePool: SampleSeal[] = [
+  ...((Array.isArray(demoCatalogue) ? demoCatalogue : []) as SampleSeal[]),
+  ...(sample as SampleSeal[]).map((row) => ({
+    ...row,
+    data_origin: row.data_origin ?? "SAMPLE",
+  })),
+];
+
+function buyerCatalogue(): SampleSeal[] {
+  return filterCatalogueForBuyer(cataloguePool, SAMPLE_BANNER_ACTIVE);
+}
 
 const CHECKLIST = [
   "checklist.verify_material",
@@ -167,6 +178,7 @@ export function matchText(rawText: string): MatchResponse {
     };
   }
 
+  const catalogue = buyerCatalogue();
   const exact = catalogue.filter((p) => isExact(p, query));
   if (exact.length > 0) {
     return {
@@ -235,10 +247,10 @@ export function matchText(rawText: string): MatchResponse {
 }
 
 export function matchFromCatalogueOnly(ids: string[]): boolean {
-  const allowed = new Set(catalogue.map((p) => p.product_id));
+  const allowed = new Set(buyerCatalogue().map((p) => p.product_id));
   return ids.every((id) => allowed.has(id));
 }
 
 export function getCatalogueSize(): number {
-  return catalogue.length;
+  return buyerCatalogue().length;
 }

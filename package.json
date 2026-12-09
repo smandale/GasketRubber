@@ -11,7 +11,8 @@
     "test:mobile": "playwright test",
     "nlp:eval": "tsx scripts/nlp-train-eval.ts",
     "nlp:export-finetune": "tsx scripts/export-finetune.ts",
-    "seed:demo": "tsx scripts/seed-demo.ts"
+    "seed:demo": "tsx scripts/seed-demo.ts",
+    "remove:demo": "tsx scripts/remove-demo.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

@@ -19,9 +19,12 @@
 
 | Item | Status | Notes |
 | --- | --- | --- |
-| Migration applied to DEMO project | BLOCKED | `.env.local` missing `DEMO_SUPABASE_URL` and `DEMO_SUPABASE_SERVICE_ROLE_KEY`. SQL ready: `supabase/migrations/0001_demo_catalogue.sql` — paste in DEMO SQL Editor, then reply **done**. |
-| `npx tsx scripts/seed-demo.ts` | BLOCKED | Same missing env **names** (values never requested). |
+| Migration applied to DEMO project | BLOCKED | No Supabase CLI. SQL: `supabase/migrations/0001_demo_catalogue.sql` — paste in DEMO SQL Editor, then reply **done**. |
+| `npx tsx scripts/seed-demo.ts` | BLOCKED | Missing env **names**: `DEMO_SUPABASE_URL`, `DEMO_SUPABASE_SERVICE_ROLE_KEY` (and `DEMO_ALLOW_SAME_PROJECT` if same project). |
 | products 84 / DEMO_SYNTHETIC 84 / image_id count | BLOCKED | Awaits seed |
+| Same-project seed gate | PASS (code) | Allowed only when `DEMO_ALLOW_SAME_PROJECT=true` |
+| `scripts/remove-demo.ts` | PASS (code) | Requires `DEMO_CONFIRM_REMOVE=true`; **not run** (TC-25 OPEN) |
+| Buyer match demo-only while banner on | PASS | `sampleBanner.test.ts` |
 
 ## Import check: PASS
 

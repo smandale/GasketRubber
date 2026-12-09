@@ -37,7 +37,9 @@ A phase is done only when yama writes `PASS` in `docs/qa/phase-N.md` or the owne
 - Supabase tables, catalogue import, recommendation logs.
 - Starts only after Phase 3 PASS or owner waiver.
 - Sample data only until this phase (TC-17).
-- Demo synthetic catalogue (TC-23): separate DEMO Supabase project + `scripts/seed-demo.ts`; buyer UI language from words only (TC-24). See `docs/qa/phase-4-demo.md`.
+- Demo synthetic catalogue (TC-23 AMENDED): `scripts/seed-demo.ts` (DEMO project, or same project only if `DEMO_ALLOW_SAME_PROJECT=true`); rows tagged `DEMO_SYNTHETIC`; buyer match only returns demo while sample banner is on.
+- TC-25 OPEN (go-live gate): remove demo with `scripts/remove-demo.ts` before real supplier data or real buyer traffic. Do not run remove until the owner confirms.
+- Buyer UI language from words only (TC-24). See `docs/qa/phase-4-demo.md`.
 
 ## Phase 5 - Store and orders
 - Product pages, cart, payment, shipping, cancellation, returns, refunds, GST invoices, stock ledger.

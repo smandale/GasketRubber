@@ -32,6 +32,8 @@ loadEnvLocal();
 const DEMO_URL = process.env.DEMO_SUPABASE_URL?.trim() ?? "";
 const DEMO_KEY = process.env.DEMO_SUPABASE_SERVICE_ROLE_KEY?.trim() ?? "";
 const LIVE_URL = process.env.SUPABASE_URL?.trim() ?? "";
+const ALLOW_SAME =
+  (process.env.DEMO_ALLOW_SAME_PROJECT ?? "").trim().toLowerCase() === "true";
 
 function die(msg: string): never {
   console.error(msg);
@@ -43,8 +45,18 @@ if (!DEMO_KEY) die("Missing env name: DEMO_SUPABASE_SERVICE_ROLE_KEY");
 if (!process.env.DEMO_SUPABASE_URL && process.env.SUPABASE_URL) {
   die("Refusing: only SUPABASE_URL is set. Demo seed requires DEMO_SUPABASE_URL.");
 }
-if (LIVE_URL && DEMO_URL === LIVE_URL) {
-  die("Refusing: DEMO_SUPABASE_URL equals live SUPABASE_URL.");
+if (LIVE_URL && DEMO_URL === LIVE_URL && !ALLOW_SAME) {
+  die(
+    "Refusing: DEMO_SUPABASE_URL equals SUPABASE_URL. Set DEMO_ALLOW_SAME_PROJECT=true to allow (demo rows use data_origin=DEMO_SYNTHETIC).",
+  );
+}
+if (LIVE_URL && DEMO_URL === LIVE_URL && ALLOW_SAME) {
+  console.log(
+    JSON.stringify({
+      notice:
+        "DEMO_ALLOW_SAME_PROJECT=true: seeding DEMO_SYNTHETIC rows into the same project URL",
+    }),
+  );
 }
 
 const xlsxPath = resolve(process.cwd(), "data/seed/demo-catalogue.xlsx");

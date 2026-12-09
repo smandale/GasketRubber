@@ -17,7 +17,8 @@
 | T-028 | Display-only language toggle + detected switch | DONE | arjuna | Page labels = UI only; Change re-parses; no Speak-in required. |
 | T-046 | No input-language selection | DONE | bhima / arjuna / yama | Detect from text; browser mic hi-IN default + Try again fallback; Gemini auto lang (test-only). |
 | T-047 | Remove all buyer language buttons (TC-24) | DONE | arjuna | Page labels + Speak-in + Change removed; UI follows detected language. |
-| T-048 | Demo catalogue schema + seed (TC-23) | PARTIAL | brahma / hanuman / bhima / yama | SQL + loader + local demo JSON PASS; DEMO DB seed blocked on missing `DEMO_SUPABASE_*` env names. |
+| T-048 | Demo catalogue schema + seed (TC-23 AMENDED) | PARTIAL | brahma / hanuman / bhima / yama | SQL + loader + local demo JSON PASS; DEMO DB seed blocked on missing env names; same-project only with `DEMO_ALLOW_SAME_PROJECT=true`. |
+| TC-25 | Remove DEMO_SYNTHETIC before go-live | OPEN | Owner | `scripts/remove-demo.ts` exists; must run before real data/traffic. |
 | T-029 | Shruti on-device voice (under test) | DONE | bhima | Moved to internal `/lab/voice` only. |
 | T-030 | Remove model download from buyer UX | DONE | arjuna / bhima | TC-18; browser speech on `/`; reconfirmed no Shruti on buyer. |
 | T-031 | Slot-stable sizes + speech alternatives | DONE | bhima / arjuna | Unclear slots stay put; maxAlternatives=5; Speak again in. |
