@@ -8,7 +8,9 @@
     "start": "next start --port 3417",
     "lint": "next lint",
     "test": "vitest run",
-    "test:mobile": "playwright test"
+    "test:mobile": "playwright test",
+    "nlp:eval": "tsx scripts/nlp-train-eval.ts",
+    "nlp:export-finetune": "tsx scripts/export-finetune.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
@@ -24,6 +26,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "^16.5.0",
+    "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^2.1.9"
   }
