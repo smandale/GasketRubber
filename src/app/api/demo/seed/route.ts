@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 
-/** Legacy path — use POST /api/seed-catalogue with x-seed-catalogue: once */
+/** Legacy path — browser seed removed; use CLI `npm run seed:demo` only. */
 export async function POST() {
   return NextResponse.json(
     {
-      error: "moved",
-      use: "/api/seed-catalogue",
-      header: "x-seed-catalogue: once",
+      error: "disabled",
+      reason: "browser_seed_disabled",
+      use: "npm run seed:demo",
     },
     { status: 410 },
   );
@@ -15,9 +15,9 @@ export async function POST() {
 export async function GET() {
   return NextResponse.json(
     {
-      error: "moved",
-      use: "/api/seed-catalogue",
-      header: "x-seed-catalogue: once",
+      error: "disabled",
+      reason: "browser_seed_disabled",
+      use: "npm run seed:demo",
     },
     { status: 410 },
   );

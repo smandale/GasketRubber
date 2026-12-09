@@ -55,34 +55,6 @@
   padding-top: calc(0.35rem + var(--safe-top));
   font-size: 0.8125rem;
   line-height: 1.4;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem 0.75rem;
-}
-
-.seedButton {
-  appearance: none;
-  border: 1px solid var(--color-border);
-  background: #fff;
-  color: inherit;
-  font: inherit;
-  font-size: 0.75rem;
-  font-weight: 600;
-  padding: 0.25rem 0.65rem;
-  border-radius: 0.25rem;
-  cursor: pointer;
-}
-
-.seedButton:disabled {
-  opacity: 0.65;
-  cursor: default;
-}
-
-.seedStatus {
-  font-size: 0.75rem;
-  line-height: 1.35;
 }
 
 .testBanner {

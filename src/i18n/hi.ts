@@ -4,12 +4,6 @@ import type { Dictionary } from "./en";
 export const hi: Dictionary = {
   brand: "सील्स और गैसकेट्स इंटेलिजेंट सिलेक्शन पोर्टल", // TODO_CONFIRM
   sample_banner: "नमूना डेटा, वास्तविक उत्पाद नहीं", // TODO_CONFIRM
-  seed_catalogue_button: "कैटलॉग एक बार लोड करें", // TODO_CONFIRM
-  seed_catalogue_loading: "कैटलॉग लोड हो रहा है…", // TODO_CONFIRM
-  seed_catalogue_done:
-    "कैटलॉग लोड: {total} पंक्तियाँ ({synth} चिह्नित, {images} छवियों के साथ)", // TODO_CONFIRM
-  seed_catalogue_already: "कैटलॉग पहले से लोड: {total} पंक्तियाँ", // TODO_CONFIRM
-  seed_catalogue_error: "कैटलॉग लोड नहीं हुआ। फिर कोशिश करें।", // TODO_CONFIRM
   finder_placeholder: "आकार लिखें, जैसे ऑइल सील ३५ x ५५ x ७", // TODO_CONFIRM
   search: "आकार तैयार करें", // TODO_CONFIRM
   search_sizes: "इन आकारों से खोजें", // TODO_CONFIRM

@@ -17,7 +17,7 @@
 | T-028 | Display-only language toggle + detected switch | DONE | arjuna | Page labels = UI only; Change re-parses; no Speak-in required. |
 | T-046 | No input-language selection | DONE | bhima / arjuna / yama | Detect from text; browser mic hi-IN default + Try again fallback; Gemini auto lang (test-only). |
 | T-047 | Remove all buyer language buttons (TC-24) | DONE | arjuna | Page labels + Speak-in + Change removed; UI follows detected language. |
-| T-048 | Working catalogue schema + seed (TC-23 AMENDED) | PARTIAL | brahma / hanuman / bhima / yama | Single project; `POST /api/seed-catalogue`; soft SAMPLE banner; DEMO_SYNTHETIC marker for TC-25. Awaits owner browser seed. |
+| T-048 | Working catalogue schema + seed (TC-23 AMENDED) | DONE | brahma / hanuman / bhima / yama | Owner seeded 84/84/84. Browser seed route disabled (security); CLI seed remains. Soft SAMPLE banner; TC-25 OPEN. |
 | TC-25 | Remove DEMO_SYNTHETIC before go-live | OPEN | Owner | `scripts/remove-demo.ts` exists; must run before real data/traffic. |
 | T-029 | Shruti on-device voice (under test) | DONE | bhima | Moved to internal `/lab/voice` only. |
 | T-030 | Remove model download from buyer UX | DONE | arjuna / bhima | TC-18; browser speech on `/`; reconfirmed no Shruti on buyer. |

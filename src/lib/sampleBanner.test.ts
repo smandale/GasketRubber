@@ -47,14 +47,15 @@ describe("catalogue seed / remove (static)", () => {
     expect(lib).not.toContain("DEMO_ALLOW_SAME_PROJECT");
   });
 
-  it("API seed-catalogue route requires one-shot header", () => {
+  it("API seed-catalogue route is disabled for browser (CLI only)", () => {
     const route = readFileSync(
       resolve(__dirname, "../app/api/seed-catalogue/route.ts"),
       "utf8",
     );
-    expect(route).toContain("x-seed-catalogue");
-    expect(route).toContain("already_seeded");
-    expect(route).not.toContain("DEMO_ALLOW_SAME_PROJECT");
+    expect(route).toContain("browser_seed_disabled");
+    expect(route).toContain("410");
+    expect(route).not.toContain("runDemoSeed");
+    expect(route).not.toContain("createDemoSeedClient");
   });
 
   it("CLI seed script uses shared lib", () => {

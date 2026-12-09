@@ -1,93 +1,31 @@
 import { NextResponse } from "next/server";
-import {
-  countDemoProducts,
-  createDemoSeedClient,
-  resolveDemoSeedEnv,
-  runDemoSeed,
-} from "@/lib/demo/seedDemoCatalogue";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Process-local latch so warm instances refuse a second casual hit. */
-let seededThisInstance = false;
-
-const EXPECTED_ROWS = 84;
-
-function refuseCrossSiteWrite(request: Request): boolean {
-  const site = request.headers.get("sec-fetch-site");
-  if (site && site !== "same-origin" && site !== "none") return true;
-  return false;
-}
-
 /**
- * One-time working-catalogue seed for browser-only owners.
- * POST with header: x-seed-catalogue: once
- * Env: SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY (DEMO_* aliases OK).
- * Returns counts only. Never returns or logs secret values.
+ * Browser seed endpoint disabled (security).
+ * Catalogue load is owner-only via `npm run seed:demo` / scripts/seed-demo.ts.
+ * Never uses the service role from a public HTTP path.
  */
-export async function POST(request: Request) {
-  if (refuseCrossSiteWrite(request)) {
-    return NextResponse.json({ error: "forbidden" }, { status: 403 });
-  }
-
-  const once = request.headers.get("x-seed-catalogue")?.trim().toLowerCase();
-  if (once !== "once") {
-    return NextResponse.json(
-      { error: "missing_header", need: "x-seed-catalogue: once" },
-      { status: 400 },
-    );
-  }
-
-  const resolved = resolveDemoSeedEnv();
-  if (!resolved.ok) {
-    return NextResponse.json({ error: resolved.error }, { status: 503 });
-  }
-
-  const client = createDemoSeedClient(resolved.env);
-
-  try {
-    const existing = await countDemoProducts(client);
-    if (
-      seededThisInstance ||
-      (existing.demo_synthetic != null &&
-        existing.demo_synthetic >= EXPECTED_ROWS)
-    ) {
-      return NextResponse.json({
-        ok: true,
-        already_seeded: true,
-        products_total: existing.products_total,
-        demo_synthetic: existing.demo_synthetic,
-        with_image_id: existing.with_image_id,
-      });
-    }
-
-    const counts = await runDemoSeed(client);
-    seededThisInstance = true;
-
-    return NextResponse.json({
-      ok: true,
-      already_seeded: false,
-      upserted_products: counts.upserted_products,
-      products_total: counts.products_total,
-      demo_synthetic: counts.demo_synthetic,
-      with_image_id: counts.with_image_id,
-    });
-  } catch (err) {
-    const message = String((err as Error)?.message || err);
-    return NextResponse.json(
-      { error: "seed_failed", detail: message.slice(0, 200) },
-      { status: 500 },
-    );
-  }
+export async function POST() {
+  return NextResponse.json(
+    {
+      error: "disabled",
+      reason: "browser_seed_disabled",
+      use: "npm run seed:demo",
+    },
+    { status: 410 },
+  );
 }
 
 export async function GET() {
   return NextResponse.json(
     {
-      error: "method_not_allowed",
-      hint: "POST with header x-seed-catalogue: once",
+      error: "disabled",
+      reason: "browser_seed_disabled",
+      use: "npm run seed:demo",
     },
-    { status: 405 },
+    { status: 410 },
   );
 }

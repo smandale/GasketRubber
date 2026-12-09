@@ -22,14 +22,13 @@
 | Migration applied | PASS | Owner pasted SQL and replied **done**. |
 | Separate DEMO project / `DEMO_ALLOW_SAME_PROJECT` | DROPPED | Site not in production; single project |
 | CLI `npm run seed:demo` | READY (code) | `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` (or `DEMO_*` aliases) |
-| One-shot `POST /api/seed-catalogue` | READY (code) | Header `x-seed-catalogue: once`; counts only |
+| Browser `POST /api/seed-catalogue` | DISABLED | 410; owner seed via CLI only (security) |
+| Owner seed counts | PASS | Banner reported 84 / 84 / 84 |
 | `scripts/remove-demo.ts` | PASS (code) | Requires `DEMO_CONFIRM_REMOVE=true`; **not run** (TC-25 OPEN) |
 
-### Owner: one-time seed from the browser
+### Seed
 
-1. Open the **buyer page** on Vercel Preview (SSO ok) or the Cursor published app.
-2. On the SAMPLE banner, click **Load catalogue once** (no Console).
-3. Banner shows counts (e.g. 84 rows). Button hides after success. Legacy `/api/demo/seed` returns 410.
+Browser HTTP seed is **disabled** (security). Reseed only with `npm run seed:demo` when env names are present locally. Owner confirmed catalogue already loaded: 84 / 84 / 84.
 
 ## Import check: PASS
 
@@ -37,4 +36,4 @@ See `docs/data/demo-import-check.md` — 84 catalog rows, 7 training rows, clean
 
 ## Overall
 
-**PARTIAL PASS** until browser seed returns counts on a host with secrets injected. Soft SAMPLE banner kept until owner says remove.
+**PASS** for catalogue load (owner 84/84/84) + UI/matcher. Soft SAMPLE banner kept until owner says remove. Browser seed locked down.

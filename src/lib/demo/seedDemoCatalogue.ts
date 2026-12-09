@@ -1,5 +1,6 @@
 /**
- * Shared catalogue seed (CLI + POST /api/seed-catalogue).
+ * Shared catalogue seed for CLI (`npm run seed:demo`) only.
+ * Browser HTTP seed is disabled for security.
  * Primary env: SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY.
  * Optional aliases: DEMO_SUPABASE_URL + DEMO_SUPABASE_SERVICE_ROLE_KEY.
  * Rows keep data_origin=DEMO_SYNTHETIC for later cleanup (TC-25).

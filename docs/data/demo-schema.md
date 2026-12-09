@@ -1,7 +1,7 @@
 # Catalogue schema (synthetic working data)
 
 Target: `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` (optional aliases `DEMO_SUPABASE_*`).  
-Browser one-shot: `POST /api/seed-catalogue` with header `x-seed-catalogue: once` (returns counts only).  
+Browser HTTP seed is disabled; use `npm run seed:demo` (CLI) only.  
 Remove marked rows before go-live with `scripts/remove-demo.ts` (TC-25 OPEN). Soft SAMPLE banner stays until the owner removes it.
 
 ## Tables

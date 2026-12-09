@@ -1,11 +1,6 @@
 export const en = {
   brand: "Seals & Gaskets Intelligent Selection Portal",
   sample_banner: "SAMPLE DATA, not real products",
-  seed_catalogue_button: "Load catalogue once",
-  seed_catalogue_loading: "Loading catalogue…",
-  seed_catalogue_done: "Catalogue loaded: {total} rows ({synth} marked, {images} with images)",
-  seed_catalogue_already: "Catalogue already loaded: {total} rows",
-  seed_catalogue_error: "Catalogue load failed. Try again or ask support.",
   finder_placeholder: "Type a size, e.g. oil seal 35 x 55 x 7",
   search: "Prepare sizes",
   search_sizes: "Search these sizes",
