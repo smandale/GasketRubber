@@ -105,6 +105,37 @@ function lookupExact(word: string): { value: number; lang: TokenLanguage } | nul
   return null;
 }
 
+/**
+ * Roman "do" is both Hindi 2 and the Hinglish verb in "de do" (give).
+ * Only treat it as a size number when it sits in size context (sep / unit / neighbor number).
+ * Devanagari "दो" is unambiguous and always allowed.
+ */
+const AMBIGUOUS_ROMAN_NUMBER_WORDS = new Set(["do"]);
+
+function isAmbiguousRomanNumberWord(tok: string): boolean {
+  return AMBIGUOUS_ROMAN_NUMBER_WORDS.has(tok.toLowerCase());
+}
+
+function neighborLooksNumeric(tok: string | undefined): boolean {
+  if (!tok) return false;
+  if (/^\d+(?:\.\d+)?$/.test(tok)) return true;
+  if (isHalfPrefix(tok)) return true;
+  const hit = lookupExact(tok);
+  return Boolean(hit) && !isAmbiguousRomanNumberWord(tok);
+}
+
+function ambiguousNumberHasSizeContext(tokens: string[], i: number): boolean {
+  const prev = tokens[i - 1];
+  const next = tokens[i + 1];
+  // "de do" / "dedo" style imperative — never a size
+  if ((prev ?? "").toLowerCase() === "de") return false;
+  if (next && (isInchUnit(next) || isMmUnit(next))) return true;
+  if (next && isSizeSepToken(next)) return true;
+  if (prev && isSizeSepToken(prev)) return true;
+  if (neighborLooksNumeric(prev) || neighborLooksNumeric(next)) return true;
+  return false;
+}
+
 function isHalfPrefix(tok: string): boolean {
   const key = tok.toLowerCase();
   return dictionary.half_prefix.some((h) => h.toLowerCase() === key || h === tok);
@@ -415,6 +446,9 @@ function readNumberAt(tokens: string[], i: number): { found: FoundNumber; len: n
 
   const hit = lookupExact(tok);
   if (hit) {
+    if (isAmbiguousRomanNumberWord(tok) && !ambiguousNumberHasSizeContext(tokens, i)) {
+      return null;
+    }
     let value = hit.value;
     let raw = tok;
     let len = 1;
@@ -735,12 +769,26 @@ function findSizeRuns(
   return { runs, covered };
 }
 
+/** Imperative “give me” frames — never sizes. Other ignored phrases stay word-level. */
+const STRIP_PHRASES = ["de do bus", "de do", "दे दो बस", "दे दो"].sort(
+  (a, b) => b.length - a.length,
+);
+
+function stripGivePhrases(raw: string): string {
+  let text = raw;
+  for (const phrase of STRIP_PHRASES) {
+    const re = new RegExp(`(?:^|\\s+)${escapeReg(phrase)}(?=\\s+|$)`, "gi");
+    text = text.replace(re, " ");
+  }
+  return text;
+}
+
 /**
  * Tokenize and parse size phrases into ID / OD / Width without guessing.
  * Finds the size run first; filler words outside the run are ignored (grey), not errors.
  */
 export function normalizeSpokenSizes(raw: string): NormalizeResult {
-  const tokens = tokenize(raw);
+  const tokens = tokenize(stripGivePhrases(raw));
   const soft = useSoftSeparators(tokens);
 
   const conversions: NormalizeResult["conversions"] = [];

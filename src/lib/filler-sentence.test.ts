@@ -83,4 +83,28 @@ describe("filler sentences: find size run first", () => {
     expect(n.unclear).toContain("sevn");
     expect(n.unknowns).toContain("sevn");
   });
+
+  it("Hinglish 'de do' does not become size 2; digits still parse; lang hi", () => {
+    const raw = "Mujhe Oil seal de do bus 35 Mein 557";
+    const n = normalizeSpokenSizes(raw);
+    expect(n.slots).toEqual({ id_mm: null, od_mm: null, width_mm: null });
+    expect(n.unassigned.map((u) => u.value).sort((a, b) => a - b)).toEqual([35, 557]);
+    expect(n.askWhich).toBe(true);
+    expect(n.slots.id_mm).not.toBe(2);
+    expect(detectLanguage(raw).language).toBe("hi");
+  });
+
+  it("roman 'do' still means 2 when it is in a size run", () => {
+    expect(normalizeSpokenSizes("do by 55 by 7").slots).toEqual({
+      id_mm: 2,
+      od_mm: 55,
+      width_mm: 7,
+    });
+  });
+
+  it("Hinglish with full size run still yields 35/55/7", () => {
+    const n = normalizeSpokenSizes("Mujhe Oil seal de do bus 35 by 55 by 7");
+    expect(n.slots).toEqual({ id_mm: 35, od_mm: 55, width_mm: 7 });
+    expect(detectLanguage("Mujhe Oil seal de do bus 35 by 55 by 7").language).toBe("hi");
+  });
 });
