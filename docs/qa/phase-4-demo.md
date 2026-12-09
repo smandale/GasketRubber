@@ -20,7 +20,7 @@
 | Item | Status | Notes |
 | --- | --- | --- |
 | Migration applied to DEMO project | BLOCKED | No Supabase CLI. SQL: `supabase/migrations/0001_demo_catalogue.sql` — paste in DEMO SQL Editor, then reply **done**. |
-| `npx tsx scripts/seed-demo.ts` | BLOCKED | Missing env **names**: `DEMO_SUPABASE_URL`, `DEMO_SUPABASE_SERVICE_ROLE_KEY` (and `DEMO_ALLOW_SAME_PROJECT` if same project). |
+| `npx tsx scripts/seed-demo.ts` | BLOCKED | Names bound for published app, but **absent from this VM** process env and `.env.local` (bindings do not inject into shell). Need local `.env.local` with those names for loader/migration from agents. |
 | products 84 / DEMO_SYNTHETIC 84 / image_id count | BLOCKED | Awaits seed |
 | Same-project seed gate | PASS (code) | Allowed only when `DEMO_ALLOW_SAME_PROJECT=true` |
 | `scripts/remove-demo.ts` | PASS (code) | Requires `DEMO_CONFIRM_REMOVE=true`; **not run** (TC-25 OPEN) |
