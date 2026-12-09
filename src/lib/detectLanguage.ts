@@ -1,12 +1,14 @@
 import dictionary from "@/data/number-words.json";
 import { normalizeSpokenSizes } from "@/lib/normalize";
 
-export type DetectedLanguage = "en" | "hi" | "mr" | "unknown";
+export type DetectedLanguage = "en" | "hi" | "mr" | "mixed" | "unknown";
 
 export type LanguageDetection = {
   language: DetectedLanguage;
   confidence: "high" | "medium" | "low" | "none";
   reason: string;
+  /** Matching marker tokens found in the sentence (for UI explanation). */
+  markers: string[];
   /** True when Latin/English content sits next to a hi/mr marker. */
   mixed: boolean;
   hiScore: number;
@@ -21,10 +23,13 @@ const MR_DEV = [
   "हवे",
   "पाहिजे",
   "गुणिले",
-  "बाय",
   "पस्तीस",
   "पंचावन्न",
   "आणि",
+  "त्यांची",
+  "साईज",
+  "आहेत",
+  "आहे",
 ];
 
 const HI_DEV = [
@@ -36,7 +41,21 @@ const HI_DEV = [
   "गुणा",
   "और",
   "है",
+  "हैं",
+  "क्या",
+  "आप",
+  "मेरे",
+  "लिए",
+  "दोगे",
+  "दोगी",
+  "का",
+  "की",
+  "के",
+  "को",
 ];
+
+/** Shared Devanagari separators — weak for both hi and mr. */
+const SHARED_DEV = ["बाय"];
 
 const MR_LATIN = [
   "mala",
@@ -59,7 +78,9 @@ const MR_LATIN = [
   "panchawann",
   "pastis",
   "pastees",
+  "pastish",
 ];
+
 const HI_LATIN = [
   "mujhe",
   "chahiye",
@@ -75,8 +96,15 @@ const HI_LATIN = [
   "paintees",
   "pachpan",
   "pacchapan",
+  "kya",
+  "aap",
+  "mere",
+  "liye",
+  "doge",
+  "dogi",
 ];
-const EN_PHRASES = ["i need", "i want", "please"];
+
+const EN_PHRASES = ["i need", "i want", "please", "oil seal"];
 
 const HAS_DEVANAGARI = /[\u0900-\u097F]/;
 const HAS_LATIN_LETTER = /[A-Za-z]/;
@@ -145,22 +173,37 @@ function scoreDictionaryTokens(text: string): { hi: number; mr: number; en: numb
   return { hi, mr, en, hits };
 }
 
+function emptyDetection(
+  partial: Partial<LanguageDetection> & Pick<LanguageDetection, "language" | "reason">,
+): LanguageDetection {
+  return {
+    confidence: "none",
+    markers: [],
+    mixed: false,
+    hiScore: 0,
+    mrScore: 0,
+    enScore: 0,
+    ...partial,
+  };
+}
+
+export type DetectLanguageOptions = {
+  /** Last successful input language on this device (never the page label). */
+  lastDeviceLanguage?: "en" | "hi" | "mr" | null;
+};
+
 /**
  * Detect buyer input language from tokens / markers (not page labels).
- * Never guesses sizes; only returns language + confidence.
+ * Never guesses sizes; only returns language + confidence + markers.
+ * Size parsing stays in normalizeSpokenSizes — numbers always win over language.
  */
-export function detectLanguage(raw: string): LanguageDetection {
+export function detectLanguage(
+  raw: string,
+  opts?: DetectLanguageOptions,
+): LanguageDetection {
   const text = raw.trim();
   if (!text) {
-    return {
-      language: "unknown",
-      confidence: "none",
-      reason: "empty",
-      mixed: false,
-      hiScore: 0,
-      mrScore: 0,
-      enScore: 0,
-    };
+    return emptyDetection({ language: "unknown", reason: "empty" });
   }
 
   const hasDev = HAS_DEVANAGARI.test(text);
@@ -168,36 +211,66 @@ export function detectLanguage(raw: string): LanguageDetection {
 
   const mrDev = countHits(text, MR_DEV);
   const hiDev = countHits(text, HI_DEV);
+  const sharedDev = countHits(text, SHARED_DEV);
   const mrLat = countHits(text, MR_LATIN);
   const hiLat = countHits(text, HI_LATIN);
   const dict = scoreDictionaryTokens(text);
   const enPhrase = hasEnglishPhrase(text);
 
+  // Number / size parsing is independent; tokenLanguage is a weak hint only.
   const parsed = normalizeSpokenSizes(text);
   if (parsed.tokenLanguage === "mr") {
-    dict.mr += 1;
+    dict.mr += 0.5;
   } else if (parsed.tokenLanguage === "hi") {
-    dict.hi += 1;
+    dict.hi += 0.5;
   } else if (parsed.tokenLanguage === "en") {
-    dict.en += 1;
+    dict.en += 0.5;
   }
 
-  const mrScore = mrDev.count + mrLat.count + dict.mr;
-  const hiScore = hiDev.count + hiLat.count + dict.hi;
+  // Shared बाय is a weak +0.5 to both, never alone decisive.
+  const mrScore = mrDev.count + mrLat.count + dict.mr + sharedDev.count * 0.5;
+  const hiScore = hiDev.count + hiLat.count + dict.hi + sharedDev.count * 0.5;
   const enScore =
     (enPhrase ? 2 : 0) +
     dict.en +
     (hasLatin && !hasDev && mrScore === 0 && hiScore === 0 ? 1 : 0);
+
+  const markers = uniq([
+    ...hiDev.hit,
+    ...mrDev.hit,
+    ...sharedDev.hit,
+    ...hiLat.hit,
+    ...mrLat.hit,
+    ...dict.hits,
+  ]);
+
   const mixed =
     parsed.mixedWording ||
     (hasLatin && (mrScore > 0 || hiScore > 0)) ||
-    (mrScore > 0 && hiScore > 0);
+    (mrScore > 0 && hiScore > 0 && Math.abs(mrScore - hiScore) < 0.75);
 
+  // Clear winner keeps that language; "mixed" only when scores are tied/near-tied.
+  const nearTie =
+    mrScore > 0 && hiScore > 0 && Math.abs(mrScore - hiScore) < 0.75;
+
+  if (nearTie) {
+    return {
+      language: "mixed",
+      confidence: "low",
+      reason: "markers_tied",
+      markers,
+      mixed: true,
+      hiScore,
+      mrScore,
+      enScore,
+    };
+  }
   if (mrScore > hiScore && mrScore > 0) {
     return {
       language: "mr",
       confidence: mrScore >= 2 ? "high" : "medium",
-      reason: `marathi_markers:${[...mrDev.hit, ...mrLat.hit, ...dict.hits].join(",")}`,
+      reason: `marathi_markers:${markers.join(",")}`,
+      markers,
       mixed,
       hiScore,
       mrScore,
@@ -208,35 +281,43 @@ export function detectLanguage(raw: string): LanguageDetection {
     return {
       language: "hi",
       confidence: hiScore >= 2 ? "high" : "medium",
-      reason: `hindi_markers:${[...hiDev.hit, ...hiLat.hit, ...dict.hits].join(",")}`,
+      reason: `hindi_markers:${markers.join(",")}`,
+      markers,
       mixed,
-      hiScore,
-      mrScore,
-      enScore,
-    };
-  }
-  if (mrScore > 0 && hiScore > 0 && mrScore === hiScore) {
-    // Tied markers → mixed wording; keep page language (unknown detected)
-    return {
-      language: "unknown",
-      confidence: "none",
-      reason: "markers_tied",
-      mixed: true,
       hiScore,
       mrScore,
       enScore,
     };
   }
 
-  if (hasDev && mrScore === 0 && hiScore === 0) {
+  // Digits / separators only (or Devanagari product words without language markers):
+  // use last successful device language, else English. Never the page label.
+  const noLanguageMarkers =
+    mrScore === 0 && hiScore === 0 && !enPhrase && markers.length === 0;
+
+  if (noLanguageMarkers || (hasDev && mrScore === 0 && hiScore === 0)) {
+    const last = opts?.lastDeviceLanguage;
+    if (last === "en" || last === "hi" || last === "mr") {
+      return {
+        language: last,
+        confidence: "low",
+        reason: "last_device_language",
+        markers: [],
+        mixed: false,
+        hiScore,
+        mrScore,
+        enScore: last === "en" ? Math.max(enScore, 1) : enScore,
+      };
+    }
     return {
-      language: "unknown",
-      confidence: "none",
-      reason: "devanagari_no_markers",
-      mixed,
+      language: "en",
+      confidence: "low",
+      reason: noLanguageMarkers ? "no_markers_default_en" : "devanagari_no_markers_default_en",
+      markers: [],
+      mixed: false,
       hiScore,
       mrScore,
-      enScore,
+      enScore: Math.max(enScore, 1),
     };
   }
 
@@ -245,6 +326,7 @@ export function detectLanguage(raw: string): LanguageDetection {
       language: "en",
       confidence: enPhrase ? "high" : "medium",
       reason: enPhrase ? "english_phrase" : "plain_latin",
+      markers,
       mixed: false,
       hiScore,
       mrScore,
@@ -252,15 +334,17 @@ export function detectLanguage(raw: string): LanguageDetection {
     };
   }
 
-  return {
+  return emptyDetection({
     language: "unknown",
-    confidence: "none",
     reason: "no_markers",
-    mixed: false,
     hiScore,
     mrScore,
     enScore,
-  };
+  });
+}
+
+function uniq(items: string[]): string[] {
+  return [...new Set(items)];
 }
 
 /** Pick stronger marker match between two candidate transcripts. */
@@ -275,11 +359,19 @@ export function preferTranscriptByMarkers(
 
   const sa = score(da, a.tag);
   const sb = score(db, b.tag);
-  if (sa > sb && (da.language === "mr" || da.language === "hi" || sa > 0)) {
-    return { text: a.text, language: da.language === "unknown" ? a.tag : da.language, reason: "stronger_a" };
+  if (sa > sb && (da.language === "mr" || da.language === "hi" || da.language === "mixed" || sa > 0)) {
+    return {
+      text: a.text,
+      language: da.language === "unknown" || da.language === "mixed" ? a.tag : da.language,
+      reason: "stronger_a",
+    };
   }
-  if (sb > sa && (db.language === "mr" || db.language === "hi" || sb > 0)) {
-    return { text: b.text, language: db.language === "unknown" ? b.tag : db.language, reason: "stronger_b" };
+  if (sb > sa && (db.language === "mr" || db.language === "hi" || db.language === "mixed" || sb > 0)) {
+    return {
+      text: b.text,
+      language: db.language === "unknown" || db.language === "mixed" ? b.tag : db.language,
+      reason: "stronger_b",
+    };
   }
   const both = detectLanguage(`${a.text} ${b.text}`);
   if (both.language === "mr" || both.language === "hi") {

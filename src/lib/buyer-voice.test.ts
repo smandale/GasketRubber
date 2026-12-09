@@ -48,40 +48,44 @@ describe("buyer page voice UX", () => {
     }
   });
 
-  it("UI copy includes unclear prompt and Speak again in controls", () => {
+  it("UI copy includes unclear prompt and Try again in controls", () => {
     expect(enSrc).toContain("We could not understand: {words}. Please type those sizes.");
-    expect(enSrc).toContain("Speak again in:");
+    expect(enSrc).toContain("Didn't catch that? Try again in:");
     expect(enSrc).toContain("Tip: say the sizes in English or digit by digit");
     expect(pageSrc).toContain("speak_again_in");
     expect(pageSrc).toContain("unclear_please_type");
     expect(pageSrc).toContain("startMic");
   });
 
-  it("Speak in selector overrides page-label recognition language", () => {
-    expect(enSrc).toContain("Speak in:");
-    expect(enSrc).toContain("Choose मराठी or हिंदी before speaking Hindi or Marathi.");
-    expect(enSrc).toContain("Stops after 5 seconds of silence");
-    expect(pageSrc).toContain("speak_in");
-    expect(pageSrc).toContain("chooseSpeakIn");
-    expect(pageSrc).toContain("mic_lang_hint");
+  it("no Speak-in chooser before first mic attempt; default browser start is hi-IN", () => {
+    expect(pageSrc).not.toContain("chooseSpeakIn");
+    expect(pageSrc).not.toContain("mic_lang_hint");
+    expect(pageSrc).not.toContain('t(displayLang, "speak_in")');
+    expect(pageSrc).toContain("defaultBrowserMicLang");
+    expect(pageSrc).toContain('return "hi"');
     expect(pageSrc).toContain("speechLangForUi");
-    expect(pageSrc).toContain("voiceLangPinned");
+    expect(pageSrc).toContain("LAST_INPUT_LANG_KEY");
+    // Try again only offers मराठी | English after a failed read
+    const tryAgain = pageSrc.slice(
+      pageSrc.indexOf("showSpeakAgain && micSupported"),
+      pageSrc.indexOf("unassigned.map"),
+    );
+    expect(tryAgain).toContain('(["mr", "en"]');
+    expect(tryAgain).not.toContain('"hi"');
   });
 
-  it("page labels set recognition language; Speak-in is the only pin against that", () => {
+  it("page labels change UI only; never sync mic or input detection", () => {
     expect(pageSrc).toContain("function setPageLabels");
     expect(pageSrc).toContain("onClick={() => setPageLabels(code)}");
-    // Changing page labels clears the Speak-in pin and syncs mic language
-    expect(pageSrc).toMatch(/setVoiceLangPinned\(false\)/);
-    // Starting the mic must not permanently pin English against later page-label changes
-    const startBrowser = pageSrc.slice(
-      pageSrc.indexOf("function startBrowserMic"),
-      pageSrc.indexOf("async function uploadAudioClip"),
+    const setPage = pageSrc.slice(
+      pageSrc.indexOf("function setPageLabels"),
+      pageSrc.indexOf("function applyLocalParse"),
     );
-    expect(startBrowser).not.toContain("setVoiceLangPinned(true)");
-    // Do not restore a sticky hi/mr Speak-in from localStorage on load
-    expect(pageSrc).not.toMatch(/getItem\(VOICE_LANG_KEY\)/);
-    expect(pageSrc).toContain("removeItem(VOICE_LANG_KEY)");
+    expect(setPage).not.toContain("setVoiceLang");
+    expect(pageSrc).toContain("languageNameOwnScript");
+    expect(pageSrc).toContain("change_detected_lang");
+    expect(pageSrc).toContain("understood_sentence_as");
+    expect(pageSrc).toContain("lastDeviceLanguage");
   });
 
   it("Gemini audio path is consent-gated and falls back without provider error codes", () => {

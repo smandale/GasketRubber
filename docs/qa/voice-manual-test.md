@@ -51,11 +51,13 @@ Privacy: speech goes to the browser vendor. Do not say private information.
 | 43 | EN | With empty ID/OD/width, confirm **Search these sizes** is disabled | | | | | | |
 | 44 | EN | Ask/missing UI shows ID, OD, Width — never `id_mm` / `od_mm` / `width_mm` | | | | | | |
 | 45 | EN | Continuous: pause ~1s mid-sentence — must NOT stop; silence ~5s after last word — must stop | | | | | | |
-| 46 | EN | Listening label shows “Listening in English” and “Stops after 5 seconds of silence”; Speak in selector visible before mic | | | | | | |
+| 46 | EN | Listening label shows language + “Stops after 5 seconds of silence”; **no** Speak-in chooser before first mic; default start hi-IN | | | | | | |
 | 47 | MR | मला oil seal पस्तीस बाय पंचावन्न बाय सात — if STT mishears, ID/OD stay empty (not shifted); Width may be 7; unclear words shown; Speak again in: buttons | | | | | | |
 | 48 | EN | Paste transcript `मला oil sell बसतेस बाहेर पचवत बाहेर सात` → ID —, OD —, Width 7; unclear बसतेस, पचवत | | | | | | |
 | 49 | EN | Tip under mic visible; no Shruti / model download text on buyer page | | | | | | |
-| 50 | any | Speak again in English / हिंदी / मराठी restarts mic in that recognition language | | | | | | |
+| 50 | any | After failed read only: “Didn't catch that? Try again in: मराठी \| English” restarts mic in that language | | | | | | |
+| 64 | HI | Type `क्या आप मेरे लिए 35 बाय 555 बाय 7 का ऑयल सील दोगे` with page labels English then मराठी → detected **हिंदी** both times; 35/555/7; confirm (not block) | | | | | | |
+| 65 | any | Under input: “We understood your sentence as: …” + optional **Change** (never required) | | | | | | |
 | 51 | EN/MR | Type `Oil seal by panchawan` → no slots filled; ask which dimension is 55; language Marathi markers | | | | | | |
 | 52 | EN | `oil seal 35 x 55 x 7` → 35/55/7; please confirm | | | | | | |
 | 53 | EN | `35 55 7` → 35/55/7; please confirm | | | | | | |
@@ -87,6 +89,10 @@ Privacy: speech goes to the browser vendor. Do not say private information.
 | T11 | mala oil seal hawe ahet ani tyanchi size ahe 35 by 55 by 7 | 35/55/7 confirm; ignored grey; lang MR |
 | T12 | मला ऑइल सील हवे आहेत आणि त्यांची साईज आहे 35 बाय 55 बाय 7 | 35/55/7; lang MR |
 | T13 | mujhe oil seal chahiye aur size hai 35 by 55 by 7 | 35/55/7; lang HI |
+| T13b | क्या आप मेरे लिए 35 बाय 555 बाय 7 का ऑयल सील दोगे | hi; 35/555/7; confirm (555 in range); same with page labels EN/HI/MR |
+| T13c | I need oil seal 35 by 55 by 7 | en; 35/55/7; same × page labels |
+| T13d | oil seal 35x55x7 | en (no markers → last device or English); 35/55/7 |
+| T13e | mala oil seal hawe ahet ani size ahe 35 by 55 by 7 | mr; 35/55/7; same × page labels |
 | T14 | mala 35 by 55 by 7 chi oil seal pahije | 35/55/7 |
 | T15 | oil seal hawe ahe, ID 35, OD 55 ani width 7 | labeled; no order-confirm |
 | T16 | 35 ani 55 ani 7 | 35/55/7 |
@@ -94,16 +100,25 @@ Privacy: speech goes to the browser vendor. Do not say private information.
 | T18 | mala oil seal hawe ahet ani 35 by 55 | 35/55; width —; ani ignored |
 | T19 | oil seal 35 by sevn | ID 35; OD unknown; sevn red not-understood |
 
-## Page-label × recognition language (fill results)
+## Page-label × typed detection (must match)
 
-Say: **mala oil seal hawe ahet ani size ahe 35 by 55 by 7**
+Type: **क्या आप मेरे लिए 35 बाय 555 बाय 7 का ऑयल सील दोगे**
 
-| # | Page label | Recognition language (Speak in) | Heard transcript | ID | OD | Width | Correct? (Y/N) | Device |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| L1 | English | en-IN | | | | | | |
-| L2 | हिंदी | hi-IN | | | | | | |
-| L3 | मराठी | mr-IN | | | | | | |
+| # | Page label | Detected language | ID | OD | Width | Confirm (not block)? | Device |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| L1 | English | हिंदी | 35 | 555 | 7 | Y | |
+| L2 | हिंदी | हिंदी | 35 | 555 | 7 | Y | |
+| L3 | मराठी | हिंदी | 35 | 555 | 7 | Y | |
+
+## Browser speech fallback (fill results)
+
+| # | Step | Expected | Pass? | Device |
+| --- | --- | --- | --- | --- |
+| B1 | First mic tap (no prior success) | Starts hi-IN; no language chooser before attempt | | |
+| B2 | Failed read (no sizes / unknown words) | “Didn't catch that? Try again in: मराठी \| English” | | |
+| B3 | Tap मराठी / English | Restarts mic in that language only | | |
+| B4 | Gemini audio path (flag on) | No language choice; language from response | | |
 
 Also use `/lab/voice` browser timeline + **Copy timeline** if listening ends early; paste the timeline to the owner (not stored).
 
-Notes for testers: after speaking, edit transcript/fields if needed, then press **Search these sizes** (enabled only when ID, OD, and width are all valid). Mark Correct only if final confirmed sizes match the intended mm values. Choose **Speak in** (or page labels) so recognition language matches what you will speak; use **Speak again in** after a failed read. Hindi/Marathi number spellings: see `docs/research/number-words.md` (**TODO_CONFIRM**).
+Notes for testers: after speaking, edit transcript/fields if needed, then press **Search these sizes** (enabled only when ID, OD, and width are all valid). Mark Correct only if final confirmed sizes match the intended mm values. Page labels change UI copy only. Use **Try again in** only after a failed read. Hindi/Marathi number spellings: see `docs/research/number-words.md` (**TODO_CONFIRM**).

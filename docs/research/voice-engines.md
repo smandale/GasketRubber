@@ -13,9 +13,9 @@ Facts for Phase 3; no paid signup in this phase.
 
 ## Language selection (honest limits)
 
-The free browser SpeechRecognition engine **cannot detect the spoken language automatically**. The recognizer language (`en-IN` / `hi-IN` / `mr-IN`) is chosen from the page label (or the buyer’s **Speak in** override / last language that produced three valid sizes). If the buyer speaks Marathi while the engine is set to English, words are often misheard (for example “seal” → “Seth”) and listening may look wrong.
+The free browser SpeechRecognition engine **cannot detect the spoken language automatically**. Typed (and final transcript) language is detected from sentence markers (`detectLanguage.ts`), never from the page label. Browser recognition **defaults to `hi-IN`**, unless the buyer’s last successful sentence on this device was Marathi or English — then that language is used. There is **no Speak-in chooser** before the first attempt. After a failed read (no sizes / unknown words), the buyer may tap **“Didn't catch that? Try again in: मराठी | English”** to restart the mic in that language. That is the only time the buyer picks a recognition language, and only as a fallback.
 
-The flagged Gemini audio path uses Google’s transcription model with **automatic language detection** and a custom vocabulary (`src/data/voice-vocabulary.json`, ≤1000 phrases). Free-tier audio may be used to improve Google products — tester consent is required; real-buyer use waits on TC-22 (paid tier + updated notice). Other automatic-detection engines (Sarvam, Whisper, etc.) still need separate owner approval.
+The flagged Gemini audio path uses Google’s transcription model with **automatic language detection** (no language parameter sent) and a custom vocabulary (`src/data/voice-vocabulary.json`, ≤1000 phrases). It remains **test-only** until the paid tier is approved (TC-22). Free-tier audio may be used to improve Google products — tester consent is required. Other automatic-detection engines (Sarvam, Whisper, etc.) still need separate owner approval.
 
 ## Shruti sources and licence
 
@@ -42,7 +42,7 @@ Models download once from Hugging Face into Cache Storage (`gasket-shruti-v1`), 
 
 1. Buyer mic: **BrowserSpeechEngine** with continuous listening, **5 s** silence stop (reset on `speechstart` / `soundstart` / every `result`), **30 s** max, Stop button, and auto-restart on browser `onend` until those limits or a fatal error.
 2. Transcript is built from result segments by index (finals + current interim); restarts append without duplicating earlier text.
-3. Recognition language follows page labels (`en`→`en-IN`, `hi`→`hi-IN`, `mr`→`mr-IN`), with Speak-in override and persistence after three valid sizes.
+3. Browser recognition starts in `hi-IN` by default (or last successful device language if mr/en); **Try again in** is the only language fallback after a failed read. Page labels never set recognition language.
 4. Prefer Shruti on `/lab/voice` only after Load; if Shruti fails → browser path for lab compare.
 5. Lab `/lab/voice` also records a **browser event timeline** (Copy timeline; not stored).
 6. Never send mic audio to our server on the Shruti path.

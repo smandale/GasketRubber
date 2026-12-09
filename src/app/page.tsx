@@ -22,7 +22,8 @@ import {
 import { speechLangForUi } from "@/lib/voice/langs";
 import styles from "./page.module.css";
 
-const VOICE_LANG_KEY = "gasket-voice-lang";
+/** Last successful input language on this device (never the page label). */
+const LAST_INPUT_LANG_KEY = "gasket-last-input-lang";
 const VOICE_AUDIO_CONSENT_KEY = "gasket-voice-audio-consent";
 
 type MicState = "idle" | "listening" | "processing" | "error";
@@ -45,11 +46,23 @@ function isValidSizeField(value: string): boolean {
   return Number.isFinite(n) && n > 0 && n <= 1000;
 }
 
-function languageLabel(displayLang: Lang, code: DetectedLanguage): string {
-  if (code === "hi") return t(displayLang, "lang_hi");
-  if (code === "mr") return t(displayLang, "lang_mr");
-  if (code === "en") return t(displayLang, "lang_en");
-  return t(displayLang, "lang_unknown");
+/** Language name in its own script (page labels never rewrite this). */
+function languageNameOwnScript(code: DetectedLanguage): string {
+  if (code === "hi") return "हिंदी";
+  if (code === "mr") return "मराठी";
+  if (code === "en") return "English";
+  if (code === "mixed") return "Mixed";
+  return "Unknown";
+}
+
+function readLastInputLang(): Lang {
+  try {
+    const raw = localStorage.getItem(LAST_INPUT_LANG_KEY);
+    if (raw === "en" || raw === "hi" || raw === "mr") return raw;
+  } catch {
+    // ignore
+  }
+  return "hi";
 }
 
 export default function Home() {
@@ -82,7 +95,6 @@ export default function Home() {
   });
   const [detected, setDetected] = useState<DetectedLanguage>("unknown");
   const [detectionMixed, setDetectionMixed] = useState(false);
-  const [askLanguage, setAskLanguage] = useState(false);
   const [readyToConfirm, setReadyToConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
   const [response, setResponse] = useState<MatchResponse | null>(null);
@@ -91,9 +103,10 @@ export default function Home() {
   const [micSupported, setMicSupported] = useState(true);
   const [browserSpeechOk, setBrowserSpeechOk] = useState(false);
   const [audioRecordOk, setAudioRecordOk] = useState(false);
-  const [voiceLang, setVoiceLang] = useState<Lang>("en");
-  /** True when Speak-in / Speak again overrode page labels. */
-  const [voiceLangPinned, setVoiceLangPinned] = useState(false);
+  /** Browser-speech recognition language; default hi-IN unless last success was mr/en. */
+  const [voiceLang, setVoiceLang] = useState<Lang>("hi");
+  const [lastInputLang, setLastInputLang] = useState<Lang>("hi");
+  const [showLangChange, setShowLangChange] = useState(false);
   const [showSpeakAgain, setShowSpeakAgain] = useState(false);
   const [audioVoiceAvailable, setAudioVoiceAvailable] = useState(false);
   const [audioConsent, setAudioConsent] = useState<boolean | null>(null);
@@ -105,8 +118,8 @@ export default function Home() {
   const audioRecorderRef = useRef<ClipAudioRecorder | null>(null);
   const micStateRef = useRef<MicState>("idle");
   const displayLangRef = useRef<Lang>(displayLang);
-  const voiceLangRef = useRef<Lang>("en");
-  const voiceLangPinnedRef = useRef(false);
+  const voiceLangRef = useRef<Lang>("hi");
+  const lastInputLangRef = useRef<Lang>("hi");
   const liveTranscriptRef = useRef("");
   const idInputRef = useRef<HTMLInputElement | null>(null);
   const odInputRef = useRef<HTMLInputElement | null>(null);
@@ -125,8 +138,8 @@ export default function Home() {
   }, [voiceLang]);
 
   useEffect(() => {
-    voiceLangPinnedRef.current = voiceLangPinned;
-  }, [voiceLangPinned]);
+    lastInputLangRef.current = lastInputLang;
+  }, [lastInputLang]);
 
   useEffect(() => {
     const speechOk = isBrowserSpeechSupported();
@@ -135,9 +148,11 @@ export default function Home() {
     setAudioRecordOk(recordOk);
     setMicSupported(speechOk || recordOk);
     try {
-      // Speak-in always starts matched to page labels (default English).
-      // Do not restore a prior hi/mr voice choice — that left Marathi highlighted
-      // while Page labels stayed English. Explicit Speak-in still pins for the session.
+      const last = readLastInputLang();
+      setLastInputLang(last);
+      lastInputLangRef.current = last;
+      setVoiceLang(last);
+      voiceLangRef.current = last;
       const consent = localStorage.getItem(VOICE_AUDIO_CONSENT_KEY);
       if (consent === "yes") setAudioConsent(true);
       else if (consent === "no") setAudioConsent(false);
@@ -223,36 +238,24 @@ export default function Home() {
     });
   }
 
-  function rememberVoiceLang(lang: Lang) {
-    // Session-only: never pin against page labels, and never sticky-override the
-    // next visit's Speak-in default (that must follow Page labels).
-    if (!voiceLangPinnedRef.current) {
-      setVoiceLang(lang);
-      voiceLangRef.current = lang;
-    }
+  /** Persist last successful input language for mic default + marker-less fallback. */
+  function rememberInputLang(lang: DetectedLanguage) {
+    if (lang !== "en" && lang !== "hi" && lang !== "mr") return;
+    setLastInputLang(lang);
+    lastInputLangRef.current = lang;
+    setVoiceLang(lang);
+    voiceLangRef.current = lang;
     try {
-      localStorage.removeItem(VOICE_LANG_KEY);
+      localStorage.setItem(LAST_INPUT_LANG_KEY, lang);
     } catch {
       // ignore
     }
   }
 
-  /** Page labels drive recognition language unless Speak-in / Speak again overrode it. */
+  /** Page labels change UI copy only — never input detection or mic language. */
   function setPageLabels(lang: Lang) {
     setDisplayLang(lang);
     displayLangRef.current = lang;
-    setVoiceLang(lang);
-    voiceLangRef.current = lang;
-    setVoiceLangPinned(false);
-    voiceLangPinnedRef.current = false;
-  }
-
-  function chooseSpeakIn(lang: Lang) {
-    if (micStateRef.current === "listening") return;
-    setVoiceLang(lang);
-    voiceLangRef.current = lang;
-    setVoiceLangPinned(true);
-    voiceLangPinnedRef.current = true;
   }
 
   function applyLocalParse(
@@ -288,22 +291,32 @@ export default function Home() {
     setExtras(normalized.extras);
     setDetected(language);
     setDetectionMixed(mixed || normalized.mixedWording);
-    setAskLanguage(language === "unknown");
+    setShowLangChange(false);
     setReadyToConfirm(true);
     setResponse(null);
-    const incomplete = !hasThreeValidSlots(slots) || Boolean(opts?.conflict);
+    const incomplete =
+      !hasThreeValidSlots(slots) ||
+      Boolean(opts?.conflict) ||
+      normalized.unknowns.length > 0 ||
+      normalized.unclear.length > 0;
     setShowSpeakAgain(incomplete);
     if (incomplete) focusFirstEmpty(id, od, width);
-    if (fromVoiceLang && hasThreeValidSlots(slots) && !opts?.conflict) {
-      rememberVoiceLang(fromVoiceLang);
+    if (hasThreeValidSlots(slots) && !opts?.conflict) {
+      const toRemember =
+        language === "en" || language === "hi" || language === "mr"
+          ? language
+          : fromVoiceLang;
+      if (toRemember) rememberInputLang(toRemember);
     }
   }
 
   async function applyParse(raw: string, forced?: DetectedLanguage, fromVoiceLang?: Lang) {
-    const detection = detectLanguage(raw);
+    const detection = detectLanguage(raw, {
+      lastDeviceLanguage: lastInputLangRef.current,
+    });
     const language = forced && forced !== "unknown" ? forced : detection.language;
     const local = normalizeSpokenSizes(raw);
-    // Fast local paint
+    // Fast local paint — language detection never changes size parsing.
     applyLocalParse(raw, local, language, detection.mixed, fromVoiceLang);
 
     // Server rules + optional AI fallback (no-op when kill switch / key missing)
@@ -391,7 +404,8 @@ export default function Home() {
   }
 
   function onChangeDetected(next: DetectedLanguage) {
-    if (next === "unknown") return;
+    if (next === "unknown" || next === "mixed") return;
+    setShowLangChange(false);
     void applyParse(transcript || draft, next);
   }
 
@@ -491,7 +505,6 @@ export default function Home() {
       liveTranscriptRef.current = "";
       setUnclear([]);
       setConversions([]);
-      setAskLanguage(false);
       setShowSpeakAgain(false);
       setMicState("listening");
       engine.start(speechLangForUi(lang), {
@@ -566,12 +579,12 @@ export default function Home() {
       setMicMessage(t(displayLangRef.current, "voice_audio_busy_fallback"));
       setMicState("idle");
       setUsingAudioPath(false);
-      if (browserSpeechOk) startBrowserMic(voiceLangRef.current);
+      if (browserSpeechOk) startBrowserMic(defaultBrowserMicLang());
     } catch {
       setMicMessage(t(displayLangRef.current, "voice_audio_busy_fallback"));
       setMicState("idle");
       setUsingAudioPath(false);
-      if (browserSpeechOk) startBrowserMic(voiceLangRef.current);
+      if (browserSpeechOk) startBrowserMic(defaultBrowserMicLang());
     }
   }
 
@@ -586,7 +599,6 @@ export default function Home() {
     liveTranscriptRef.current = "";
     setUnclear([]);
     setConversions([]);
-    setAskLanguage(false);
     setShowSpeakAgain(false);
     setAudioLevel(0);
 
@@ -607,7 +619,7 @@ export default function Home() {
           if (browserSpeechOk) {
             setMicMessage(t(displayLangRef.current, "voice_audio_busy_fallback"));
             setMicState("idle");
-            startBrowserMic(voiceLangRef.current);
+            startBrowserMic(defaultBrowserMicLang());
           }
         },
         onStop: (blob, mimeType) => {
@@ -625,11 +637,14 @@ export default function Home() {
     })();
   }
 
+  /** "Try again in" — only after a failed read; restarts browser mic in that language. */
   function startMic(lang: Lang) {
-    // Speak again: explicit recognition language override for this attempt
-    setVoiceLangPinned(true);
-    voiceLangPinnedRef.current = true;
     startBrowserMic(lang);
+  }
+
+  function defaultBrowserMicLang(): Lang {
+    const last = lastInputLangRef.current;
+    return last === "en" || last === "mr" || last === "hi" ? last : "hi";
   }
 
   function onMic() {
@@ -647,7 +662,7 @@ export default function Home() {
       return;
     }
     if (path === "browser") {
-      startBrowserMic(voiceLangRef.current);
+      startBrowserMic(defaultBrowserMicLang());
       return;
     }
 
@@ -657,7 +672,7 @@ export default function Home() {
       return;
     }
     if (audioVoiceAvailable && audioRecordOk && audioConsent === false) {
-      if (browserSpeechOk) startBrowserMic(voiceLangRef.current);
+      if (browserSpeechOk) startBrowserMic(defaultBrowserMicLang());
       else setMicMessage(t(displayLangRef.current, "mic_no_speech_engine"));
       return;
     }
@@ -674,7 +689,7 @@ export default function Home() {
   function onDeclineAudioConsent() {
     storeAudioConsent(false);
     setShowAudioConsent(false);
-    if (browserSpeechOk) startBrowserMic(voiceLangRef.current);
+    if (browserSpeechOk) startBrowserMic(defaultBrowserMicLang());
     else setMicMessage(t(displayLangRef.current, "mic_no_speech_engine"));
   }
 
@@ -765,7 +780,7 @@ export default function Home() {
         {micState !== "idle" && (
           <p className={styles.micStateLabel} role="status">
             {micState === "listening" && !usingAudioPath &&
-              `${t(displayLang, "mic_listening_in", { lang: languageLabel(displayLang, voiceLang) })} · ${t(displayLang, "mic_silence_hint")}`}
+              `${t(displayLang, "mic_listening_in", { lang: languageNameOwnScript(voiceLang) })} · ${t(displayLang, "mic_silence_hint")}`}
             {micState === "listening" && usingAudioPath && t(displayLang, "voice_audio_listening_hint")}
             {micState === "processing" && t(displayLang, "voice_audio_reading")}
             {micState === "error" && t(displayLang, "mic_error")}
@@ -787,26 +802,6 @@ export default function Home() {
                 {t(displayLang, "voice_consent_decline")}
               </button>
             </div>
-          </div>
-        )}
-        {micSupported && micState !== "listening" && !audioPathActive && browserSpeechOk && (
-          <div className={styles.speakInRow}>
-            <div className={styles.speakInControls}>
-              <span className={styles.speakInLabel}>{t(displayLang, "speak_in")}</span>
-              <div className={styles.langs} role="group" aria-label={t(displayLang, "speak_in")}>
-                {(["en", "hi", "mr"] as Lang[]).map((code) => (
-                  <button
-                    key={code}
-                    type="button"
-                    className={voiceLang === code ? styles.langActive : styles.lang}
-                    onClick={() => chooseSpeakIn(code)}
-                  >
-                    {languageLabel(displayLang, code)}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <p className={styles.privacy}>{t(displayLang, "mic_lang_hint")}</p>
           </div>
         )}
         {micSupported && <p className={styles.privacy}>{t(displayLang, "mic_size_tip")}</p>}
@@ -855,27 +850,37 @@ export default function Home() {
           </label>
 
           <div className={styles.detectedLang}>
-            <p>
-              {t(displayLang, "understood_sentence_as", {
-                lang: languageLabel(displayLang, detected),
-              })}
-            </p>
+            <div className={styles.understoodRow}>
+              <p>
+                {t(displayLang, "understood_sentence_as", {
+                  lang: languageNameOwnScript(detected),
+                })}
+              </p>
+              <button
+                type="button"
+                className={styles.changeLangBtn}
+                onClick={() => setShowLangChange((v) => !v)}
+              >
+                {t(displayLang, "change_detected_lang")}
+              </button>
+            </div>
             {detectionMixed && detected !== "unknown" && (
               <p className={styles.muted}>{t(displayLang, "mixed_language_note")}</p>
             )}
-            {askLanguage && <p>{t(displayLang, "ask_input_language")}</p>}
-            <div className={styles.langs} role="group" aria-label="Detected language">
-              {(["en", "hi", "mr"] as DetectedLanguage[]).map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  className={detected === code ? styles.langActive : styles.lang}
-                  onClick={() => onChangeDetected(code)}
-                >
-                  {languageLabel(displayLang, code)}
-                </button>
-              ))}
-            </div>
+            {showLangChange && (
+              <div className={styles.langs} role="group" aria-label={t(displayLang, "change_detected_lang")}>
+                {(["en", "hi", "mr"] as DetectedLanguage[]).map((code) => (
+                  <button
+                    key={code}
+                    type="button"
+                    className={detected === code ? styles.langActive : styles.lang}
+                    onClick={() => onChangeDetected(code)}
+                  >
+                    {languageNameOwnScript(code)}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {(unknowns.length > 0 || unclear.length > 0) && (
@@ -910,18 +915,18 @@ export default function Home() {
               </div>
             </div>
           )}
-          {showSpeakAgain && micSupported && (
+          {showSpeakAgain && micSupported && !audioPathActive && browserSpeechOk && (
             <div className={styles.detectedLang}>
               <p>{t(displayLang, "speak_again_in")}</p>
               <div className={styles.langs} role="group" aria-label={t(displayLang, "speak_again_in")}>
-                {(["en", "hi", "mr"] as Lang[]).map((code) => (
+                {(["mr", "en"] as Lang[]).map((code) => (
                   <button
                     key={code}
                     type="button"
-                    className={voiceLang === code ? styles.langActive : styles.lang}
+                    className={styles.lang}
                     onClick={() => startMic(code)}
                   >
-                    {languageLabel(displayLang, code)}
+                    {languageNameOwnScript(code)}
                   </button>
                 ))}
               </div>

@@ -145,6 +145,34 @@ describe("Gemini audio transcription (mocked)", () => {
     expect(normalized.slots).toMatchObject({ id_mm: 35, od_mm: 55, width_mm: 7 });
   });
 
+  it("Gemini path sends no language parameter; detected language comes from the response", async () => {
+    process.env.VOICE_AUDIO_ENABLED = "true";
+    process.env.GEMINI_API_KEY = "test-key";
+    process.env.GEMINI_TRANSCRIBE_MODEL = "gemini-3.5-transcribe";
+    const callOnce = vi.fn(async () => ({
+      text: "क्या आप मेरे लिए 35 बाय 55 बाय 7 का ऑयल सील दोगे",
+      language: "hi-IN",
+    }));
+    const result = await transcribeAudio({
+      bytes: new Uint8Array([1, 2, 3]),
+      mimeType: "audio/webm",
+      ip: "5.5.5.5",
+      callOnce,
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.detectedLanguage).toBe("hi");
+    // Request body must not send a language list — Gemini auto-detects.
+    const lib = readFileSync(resolve(__dirname, "./transcribeAudio.ts"), "utf8");
+    expect(lib).toContain("No languageCodes");
+    expect(lib).not.toMatch(/languageCodes\s*:/);
+    const bodyBlock = lib.slice(
+      lib.indexOf("audioTranscriptionConfig"),
+      lib.indexOf("const res = await fetch"),
+    );
+    expect(bodyBlock).not.toMatch(/languageCodes/);
+  });
+
   it("vocabulary file exists and stays within 1000 phrases", () => {
     const path = resolve(__dirname, "../../data/voice-vocabulary.json");
     expect(existsSync(path)).toBe(true);

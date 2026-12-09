@@ -13,8 +13,9 @@
 | T-024 | Spoken-number normalizer | DONE | bhima | en/hi/mr tables TODO_CONFIRM. |
 | T-025 | Phase 3 automated tests + manual checklist | DONE | yama | Buyer PASS; Shruti lab UNVERIFIED. |
 | T-026 | Push Phase 3 to `dev` preview only | DONE | hanuman | Preview on github/dev. |
-| T-027 | Auto language detection (typed) | DONE | bhima | `detectLanguage.ts`; unknown asks buyer. |
-| T-028 | Display-only language toggle + detected switch | DONE | arjuna | Input language not gated by page labels. |
+| T-027 | Auto language detection (typed) | DONE | bhima | `detectLanguage.ts`; markers + last-device fallback; never page label. |
+| T-028 | Display-only language toggle + detected switch | DONE | arjuna | Page labels = UI only; Change re-parses; no Speak-in required. |
+| T-046 | No input-language selection | DONE | bhima / arjuna / yama | Detect from text; browser mic hi-IN default + Try again fallback; Gemini auto lang (test-only). |
 | T-029 | Shruti on-device voice (under test) | DONE | bhima | Moved to internal `/lab/voice` only. |
 | T-030 | Remove model download from buyer UX | DONE | arjuna / bhima | TC-18; browser speech on `/`; reconfirmed no Shruti on buyer. |
 | T-031 | Slot-stable sizes + speech alternatives | DONE | bhima / arjuna | Unclear slots stay put; maxAlternatives=5; Speak again in. |

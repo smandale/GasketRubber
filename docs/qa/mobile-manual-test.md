@@ -9,7 +9,7 @@ Privacy: browser speech uses the vendor service; recorded audio (if enabled on P
 | # | Step | Android Chrome | iPhone Safari | Notes |
 | --- | --- | --- | --- | --- |
 | 1 | Load the buyer page at normal mobile width | | | No horizontal scroll |
-| 2 | Switch page labels: English → हिंदी → मराठी | | | Labels wrap; no overflow; mic language follows |
+| 2 | Switch page labels: English → हिंदी → मराठी | | | Labels wrap; no overflow; mic language unchanged (page labels = UI only) |
 | 3 | Type `oil seal 35 by 55 by 7` and Prepare sizes | | | ID/OD/Width stack; Search ≥ 48px tall |
 | 4 | Confirm Search these sizes | | | Result state label first; cards full width |
 | 5 | Mic: browser speech (flag off) | | | Live transcript; typing still works |

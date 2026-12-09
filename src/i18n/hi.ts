@@ -12,8 +12,9 @@ export const hi: Dictionary = {
   mic_listening: "सुन रहा है…", // TODO_CONFIRM
   mic_listening_in: "{lang} में सुन रहा है", // TODO_CONFIRM
   mic_silence_hint: "५ सेकंड की चुप्पी के बाद रुकता है", // TODO_CONFIRM
-  speak_in: "बोलें:", // TODO_CONFIRM
-  mic_lang_hint: "हिंदी या मराठी बोलने से पहले मराठी या हिंदी चुनें।", // TODO_CONFIRM
+  speak_in: "बोलें:", // TODO_CONFIRM — unused on buyer mic
+  mic_lang_hint: "", // removed: buyer no longer picks input language first
+  change_detected_lang: "बदलें", // TODO_CONFIRM
   mic_processing: "प्रोसेस हो रहा है…", // TODO_CONFIRM
   mic_error: "माइक त्रुटि", // TODO_CONFIRM
   mic_unsupported: "इस ब्राउज़र में आवाज़ समर्थित नहीं है। कृपया आकार लिखें।", // TODO_CONFIRM
@@ -35,7 +36,7 @@ export const hi: Dictionary = {
   mic_size_tip:
     "सुझाव: आकार अंग्रेज़ी में या अंक-दर-अंक बोलें, जैसे 'thirty five by fifty five by seven'।", // TODO_CONFIRM
   ask_input_language: "यह कौन सी भाषा थी? हिंदी, मराठी या English चुनें।", // TODO_CONFIRM
-  speak_again_in: "फिर से बोलें:", // TODO_CONFIRM
+  speak_again_in: "समझ नहीं आया? फिर से बोलें:", // TODO_CONFIRM
   voice_consent_notice:
     "इस परीक्षण में आपका वॉइस क्लिप ट्रांसक्रिप्शन के लिए Google की सेवा को भेजा जाता है। निजी बातें न कहें। आप लिख भी सकते हैं।", // TODO_CONFIRM
   voice_consent_accept: "वॉइस क्लिप जारी रखें", // TODO_CONFIRM

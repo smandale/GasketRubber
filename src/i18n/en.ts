@@ -9,8 +9,9 @@ export const en = {
   mic_listening: "Listening…",
   mic_listening_in: "Listening in {lang}",
   mic_silence_hint: "Stops after 5 seconds of silence",
-  speak_in: "Speak in:",
-  mic_lang_hint: "Choose मराठी or हिंदी before speaking Hindi or Marathi.",
+  speak_in: "Speak in:", // unused on buyer mic; kept for lab/docs legacy
+  mic_lang_hint: "", // removed: buyer no longer picks input language first
+  change_detected_lang: "Change",
   mic_processing: "Processing…",
   mic_error: "Mic error",
   mic_unsupported: "Voice is not supported in this browser. Please type the size.",
@@ -32,7 +33,7 @@ export const en = {
   mic_size_tip:
     "Tip: say the sizes in English or digit by digit, for example 'thirty five by fifty five by seven'.",
   ask_input_language: "Which language was that? Choose हिंदी or मराठी (or English).",
-  speak_again_in: "Speak again in:",
+  speak_again_in: "Didn't catch that? Try again in:",
   voice_consent_notice:
     "Your voice clip is sent to Google's service for transcription during this test. Do not say anything private. You can type instead.",
   voice_consent_accept: "Continue with voice clip",

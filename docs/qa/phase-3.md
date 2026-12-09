@@ -10,7 +10,8 @@
 | Speech alternatives: prefer 3 valid slots | PASS | `normalize.test.ts`, `engine.test.ts` |
 | Unclear words + Speak again copy | PASS | `buyer-voice.test.ts` |
 | 5 s silence / 30 s max / multi-restart / segment transcript | PASS | `engine.test.ts` |
-| Mic language follows page label; Speak in overrides | PASS | `speechLangForUi`, buyer Speak-in UI (browser path) |
+| Mic defaults hi-IN; no Speak-in; Try again after fail | PASS | `defaultBrowserMicLang`, Try again मराठी\|English only |
+| Typed detectLanguage independent of page labels | PASS | `detectLanguage.test.ts` × en/hi/mr labels |
 | Lab browser event timeline + Copy timeline | PASS | `/lab/voice` only |
 | Gemini audio flag off → disabled, no call | PASS | `transcribeAudio.test.ts` |
 | Audio oversize / wrong mime rejected | PASS | `transcribeAudio.test.ts` |

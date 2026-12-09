@@ -150,8 +150,8 @@ async function callGeminiTranscribeOnce(
     ],
     generationConfig: {
       // Discovery / generateContent field names (Google audio transcription docs).
+      // No languageCodes — Gemini auto-detects; buyers never pick a language on this path.
       audioTranscriptionConfig: {
-        languageCodes: [],
         customVocabulary: vocabulary,
         mode: "VERBATIM",
       },
