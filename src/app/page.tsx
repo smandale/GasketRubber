@@ -106,7 +106,6 @@ export default function Home() {
   /** Browser-speech recognition language; default hi-IN unless last success was mr/en. */
   const [voiceLang, setVoiceLang] = useState<Lang>("hi");
   const [lastInputLang, setLastInputLang] = useState<Lang>("hi");
-  const [showLangChange, setShowLangChange] = useState(false);
   const [showSpeakAgain, setShowSpeakAgain] = useState(false);
   const [audioVoiceAvailable, setAudioVoiceAvailable] = useState(false);
   const [audioConsent, setAudioConsent] = useState<boolean | null>(null);
@@ -252,10 +251,11 @@ export default function Home() {
     }
   }
 
-  /** Page labels change UI copy only — never input detection or mic language. */
-  function setPageLabels(lang: Lang) {
-    setDisplayLang(lang);
-    displayLangRef.current = lang;
+  function uiLangFromDetected(language: DetectedLanguage): Lang {
+    if (language === "en" || language === "hi" || language === "mr") return language;
+    return displayLangRef.current === "hi" || displayLangRef.current === "mr"
+      ? displayLangRef.current
+      : "en";
   }
 
   function applyLocalParse(
@@ -291,7 +291,9 @@ export default function Home() {
     setExtras(normalized.extras);
     setDetected(language);
     setDetectionMixed(mixed || normalized.mixedWording);
-    setShowLangChange(false);
+    const ui = uiLangFromDetected(language);
+    setDisplayLang(ui);
+    displayLangRef.current = ui;
     setReadyToConfirm(true);
     setResponse(null);
     const incomplete =
@@ -401,12 +403,6 @@ export default function Home() {
   function onPrepare(e?: FormEvent) {
     e?.preventDefault();
     void applyParse(draft);
-  }
-
-  function onChangeDetected(next: DetectedLanguage) {
-    if (next === "unknown" || next === "mixed") return;
-    setShowLangChange(false);
-    void applyParse(transcript || draft, next);
   }
 
   async function onSearchConfirmed(e?: FormEvent) {
@@ -733,19 +729,6 @@ export default function Home() {
       <div className={styles.shell}>
       <header className={styles.header}>
         <p className={styles.brand}>{t(displayLang, "brand")}</p>
-        <p className={styles.displayHint}>{t(displayLang, "display_lang_hint")}</p>
-        <div className={styles.langs} role="group" aria-label={t(displayLang, "display_lang_hint")}>
-          {(["en", "hi", "mr"] as Lang[]).map((code) => (
-            <button
-              key={code}
-              type="button"
-              className={displayLang === code ? styles.langActive : styles.lang}
-              onClick={() => setPageLabels(code)}
-            >
-              {t(displayLang, code === "en" ? "lang_en" : code === "hi" ? "lang_hi" : "lang_mr")}
-            </button>
-          ))}
-        </div>
       </header>
 
       <form className={styles.finder} onSubmit={onPrepare}>
@@ -850,36 +833,13 @@ export default function Home() {
           </label>
 
           <div className={styles.detectedLang}>
-            <div className={styles.understoodRow}>
-              <p>
-                {t(displayLang, "understood_sentence_as", {
-                  lang: languageNameOwnScript(detected),
-                })}
-              </p>
-              <button
-                type="button"
-                className={styles.changeLangBtn}
-                onClick={() => setShowLangChange((v) => !v)}
-              >
-                {t(displayLang, "change_detected_lang")}
-              </button>
-            </div>
+            <p>
+              {t(displayLang, "understood_sentence_as", {
+                lang: languageNameOwnScript(detected),
+              })}
+            </p>
             {detectionMixed && detected !== "unknown" && (
               <p className={styles.muted}>{t(displayLang, "mixed_language_note")}</p>
-            )}
-            {showLangChange && (
-              <div className={styles.langs} role="group" aria-label={t(displayLang, "change_detected_lang")}>
-                {(["en", "hi", "mr"] as DetectedLanguage[]).map((code) => (
-                  <button
-                    key={code}
-                    type="button"
-                    className={detected === code ? styles.langActive : styles.lang}
-                    onClick={() => onChangeDetected(code)}
-                  >
-                    {languageNameOwnScript(code)}
-                  </button>
-                ))}
-              </div>
             )}
           </div>
 
@@ -917,19 +877,16 @@ export default function Home() {
           )}
           {showSpeakAgain && micSupported && !audioPathActive && browserSpeechOk && (
             <div className={styles.detectedLang}>
-              <p>{t(displayLang, "speak_again_in")}</p>
-              <div className={styles.langs} role="group" aria-label={t(displayLang, "speak_again_in")}>
-                {(["mr", "en"] as Lang[]).map((code) => (
-                  <button
-                    key={code}
-                    type="button"
-                    className={styles.lang}
-                    onClick={() => startMic(code)}
-                  >
-                    {languageNameOwnScript(code)}
-                  </button>
-                ))}
-              </div>
+              <p>
+                {t(displayLang, "speak_again_in")}{" "}
+                <button type="button" className={styles.textLink} onClick={() => startMic("mr")}>
+                  मराठी
+                </button>
+                {" · "}
+                <button type="button" className={styles.textLink} onClick={() => startMic("en")}>
+                  English
+                </button>
+              </p>
             </div>
           )}
 
@@ -1004,7 +961,8 @@ export default function Home() {
               {t(displayLang, "understood_prefix")} {t(displayLang, "label_id")} {idField || "—"},{" "}
               {t(displayLang, "label_od")} {odField || "—"}, {t(displayLang, "label_width")}{" "}
               {widthField || "—"} mm.{" "}
-              {missingSlotLabels.length > 0
+              {idField && odField && !widthField ? t(displayLang, "please_give_width") : null}{" "}
+              {missingSlotLabels.length > 0 && !(idField && odField && !widthField)
                 ? t(displayLang, "missing_slot_note", { slots: missingSlotLabels.join(", ") })
                 : null}{" "}
               {needsConfirm ? t(displayLang, "please_confirm_note") : null}{" "}
@@ -1128,6 +1086,12 @@ export default function Home() {
                   : ""}
                 {item.evidence.datasheet_id ? ` · ${item.evidence.datasheet_id}` : ""}
               </p>
+              {item.image_label ? (
+                <p className={styles.muted}>{item.image_label}</p>
+              ) : null}
+              {item.data_origin === "DEMO_SYNTHETIC" ? (
+                <p className={styles.muted}>DEMO_SYNTHETIC</p>
+              ) : null}
               {item.missing_fields.length > 0 && (
                 <p>
                   {item.missing_fields

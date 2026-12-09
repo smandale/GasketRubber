@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { detectLanguage } from "./detectLanguage";
 import { matchText } from "./matcher";
+import { normalizeSpokenSizes } from "./normalize";
 import { createVoiceEngine } from "./voice/createEngine";
 import { BrowserSpeechEngine } from "./voice/engine";
 import { SHRUTI_MODELS } from "./voice/shrutiModels";
@@ -12,7 +14,6 @@ const enSrc = readFileSync(resolve(__dirname, "../i18n/en.ts"), "utf8");
 describe("buyer page voice UX", () => {
   it("does not import Shruti or createVoiceEngine progress path", () => {
     expect(pageSrc).not.toMatch(/shrutiEngine|PreferShruti|createVoiceEngine|shruti_loading|shruti_notice/i);
-    // Voice engines load only after mic tap
     expect(pageSrc).toContain('import("@/lib/voice/engine")');
     expect(pageSrc).toContain('import("@/lib/voice/audioRecorder")');
     expect(pageSrc).not.toMatch(/^import \{[^}]*BrowserSpeechEngine/m);
@@ -48,44 +49,26 @@ describe("buyer page voice UX", () => {
     }
   });
 
-  it("UI copy includes unclear prompt and Try again in controls", () => {
-    expect(enSrc).toContain("We could not understand: {words}. Please type those sizes.");
-    expect(enSrc).toContain("Didn't catch that? Try again in:");
-    expect(enSrc).toContain("Tip: say the sizes in English or digit by digit");
-    expect(pageSrc).toContain("speak_again_in");
-    expect(pageSrc).toContain("unclear_please_type");
-    expect(pageSrc).toContain("startMic");
-  });
-
-  it("no Speak-in chooser before first mic attempt; default browser start is hi-IN", () => {
+  it("no language button groups and no choose-before-speaking hint", () => {
+    expect(pageSrc).not.toContain("setPageLabels");
     expect(pageSrc).not.toContain("chooseSpeakIn");
+    expect(pageSrc).not.toContain("display_lang_hint");
     expect(pageSrc).not.toContain("mic_lang_hint");
     expect(pageSrc).not.toContain('t(displayLang, "speak_in")');
-    expect(pageSrc).toContain("defaultBrowserMicLang");
-    expect(pageSrc).toContain('return "hi"');
-    expect(pageSrc).toContain("speechLangForUi");
-    expect(pageSrc).toContain("LAST_INPUT_LANG_KEY");
-    // Try again only offers मराठी | English after a failed read
-    const tryAgain = pageSrc.slice(
-      pageSrc.indexOf("showSpeakAgain && micSupported"),
-      pageSrc.indexOf("unassigned.map"),
-    );
-    expect(tryAgain).toContain('(["mr", "en"]');
-    expect(tryAgain).not.toContain('"hi"');
+    expect(pageSrc).not.toContain("change_detected_lang");
+    expect(pageSrc).not.toContain("Choose मराठी or हिंदी before speaking");
+    expect(enSrc).toContain("Didn't catch that? Try again");
+    expect(pageSrc).toContain("understood_sentence_as");
+    expect(pageSrc).toContain("languageNameOwnScript");
+    expect(pageSrc).toContain("uiLangFromDetected");
   });
 
-  it("page labels change UI only; never sync mic or input detection", () => {
-    expect(pageSrc).toContain("function setPageLabels");
-    expect(pageSrc).toContain("onClick={() => setPageLabels(code)}");
-    const setPage = pageSrc.slice(
-      pageSrc.indexOf("function setPageLabels"),
-      pageSrc.indexOf("function applyLocalParse"),
-    );
-    expect(setPage).not.toContain("setVoiceLang");
-    expect(pageSrc).toContain("languageNameOwnScript");
-    expect(pageSrc).toContain("change_detected_lang");
-    expect(pageSrc).toContain("understood_sentence_as");
-    expect(pageSrc).toContain("lastDeviceLanguage");
+  it("Try again offers only मराठी and English text links after failed read", () => {
+    expect(pageSrc).toContain("speak_again_in");
+    expect(pageSrc).toContain('startMic("mr")');
+    expect(pageSrc).toContain('startMic("en")');
+    expect(pageSrc).toContain("defaultBrowserMicLang");
+    expect(pageSrc).toContain("textLink");
   });
 
   it("Gemini audio path is consent-gated and falls back without provider error codes", () => {
@@ -114,5 +97,14 @@ describe("buyer page voice UX", () => {
     expect(enSrc).toContain("mala oil seal hawe ahet ani size ahe 35 by 55 by 7");
     expect(pageSrc).toContain("ignoredLine");
     expect(pageSrc).toContain("example_mr_sentence");
+  });
+
+  it("Mujhe Hinglish sample → Hindi; ID 35 OD 557; please give width", () => {
+    const raw = "Mujhe Oil seal de do bus 35 Mein 557";
+    expect(detectLanguage(raw).language).toBe("hi");
+    const n = normalizeSpokenSizes(raw);
+    expect(n.slots).toEqual({ id_mm: 35, od_mm: 557, width_mm: null });
+    expect(enSrc).toContain("Please give the width");
+    expect(pageSrc).toContain("please_give_width");
   });
 });

@@ -36,7 +36,8 @@ export const mr: Dictionary = {
   mic_size_tip:
     "टीप: आकार इंग्रजीत किंवा अंक-दर-अंक बोला, उदा. 'thirty five by fifty five by seven'.", // TODO_CONFIRM
   ask_input_language: "ती कोणती भाषा होती? हिंदी, मराठी किंवा English निवडा.", // TODO_CONFIRM
-  speak_again_in: "समजले नाही? पुन्हा बोला:", // TODO_CONFIRM
+  speak_again_in: "समजले नाही? पुन्हा प्रयत्न करा", // TODO_CONFIRM
+  please_give_width: "कृपया रुंदी सांगा", // TODO_CONFIRM
   voice_consent_notice:
     "या चाचणीत तुमचा व्हॉइस क्लिप ट्रान्सक्रिप्शनसाठी Google च्या सेवेकडे पाठवला जातो. खाजगी गोष्टी बोलू नका. तुम्ही लिहूही शकता.", // TODO_CONFIRM
   voice_consent_accept: "व्हॉइस क्लिप सुरू ठेवा", // TODO_CONFIRM
@@ -118,6 +119,8 @@ export const mr: Dictionary = {
   evidence: "पुरावा", // TODO_CONFIRM
   searching: "शोध सुरू…", // TODO_CONFIRM
   "ask.missing_dimension": "कृपया गहाळ परिमाण द्या.", // TODO_CONFIRM
+  "ask.please_give_width": "कृपया रुंदी सांगा", // TODO_CONFIRM
+  image_illustration_label: "चित्रण (AI-निर्मित, निर्माता फोटो नाही)", // TODO_CONFIRM
   "result.exact_match": "अचूक जुळणी सापडली. वापरापूर्वी कार्य तपासा.", // TODO_CONFIRM
   "result.verified_alternative": "फरकांसह पडताळलेले पर्याय.", // TODO_CONFIRM
   "result.candidate_for_review": "उमेदवारांना तांत्रिक पुनरावलोकन हवे.", // TODO_CONFIRM

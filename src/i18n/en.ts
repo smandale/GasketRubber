@@ -33,7 +33,8 @@ export const en = {
   mic_size_tip:
     "Tip: say the sizes in English or digit by digit, for example 'thirty five by fifty five by seven'.",
   ask_input_language: "Which language was that? Choose हिंदी or मराठी (or English).",
-  speak_again_in: "Didn't catch that? Try again in:",
+  speak_again_in: "Didn't catch that? Try again",
+  please_give_width: "Please give the width",
   voice_consent_notice:
     "Your voice clip is sent to Google's service for transcription during this test. Do not say anything private. You can type instead.",
   voice_consent_accept: "Continue with voice clip",
@@ -115,6 +116,8 @@ export const en = {
   evidence: "Evidence",
   searching: "Searching…",
   "ask.missing_dimension": "Please provide the missing dimensions.",
+  "ask.please_give_width": "Please give the width",
+  image_illustration_label: "Illustration (AI-generated, not a manufacturer photo)",
   "result.exact_match": "Exact dimensional matches found. Verify function before use.",
   "result.verified_alternative": "Verified alternatives with disclosed differences.",
   "result.candidate_for_review": "Candidates need human technical review.",
