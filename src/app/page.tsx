@@ -114,6 +114,9 @@ export default function Home() {
   const [audioLevel, setAudioLevel] = useState(0);
   const [usingAudioPath, setUsingAudioPath] = useState(false);
   const [showPermissionHelp, setShowPermissionHelp] = useState(false);
+  const [seedBusy, setSeedBusy] = useState(false);
+  const [seedNote, setSeedNote] = useState<string | null>(null);
+  const [seedDone, setSeedDone] = useState(false);
   const engineRef = useRef<BrowserSpeechEngine | null>(null);
   const audioRecorderRef = useRef<ClipAudioRecorder | null>(null);
   const micStateRef = useRef<MicState>("idle");
@@ -718,10 +721,64 @@ export default function Home() {
   const audioPathActive =
     usingAudioPath || (audioVoiceAvailable && audioConsent === true && audioRecordOk);
 
+  async function onSeedCatalogue() {
+    if (seedBusy || seedDone) return;
+    setSeedBusy(true);
+    setSeedNote(t(displayLang, "seed_catalogue_loading"));
+    try {
+      const res = await fetch("/api/seed-catalogue", {
+        method: "POST",
+        headers: { "x-seed-catalogue": "once" },
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        already_seeded?: boolean;
+        products_total?: number | null;
+        demo_synthetic?: number | null;
+        with_image_id?: number | null;
+        error?: string;
+      };
+      if (!res.ok || data.error) {
+        setSeedNote(t(displayLang, "seed_catalogue_error"));
+        return;
+      }
+      const total = data.products_total ?? 0;
+      const synth = data.demo_synthetic ?? 0;
+      const images = data.with_image_id ?? 0;
+      setSeedDone(true);
+      setSeedNote(
+        t(
+          displayLang,
+          data.already_seeded ? "seed_catalogue_already" : "seed_catalogue_done",
+          { total, synth, images },
+        ),
+      );
+    } catch {
+      setSeedNote(t(displayLang, "seed_catalogue_error"));
+    } finally {
+      setSeedBusy(false);
+    }
+  }
+
   return (
     <div className={styles.page}>
       {SAMPLE_BANNER_ACTIVE ? (
-        <div className={styles.banner}>{t(displayLang, "sample_banner")}</div>
+        <div className={styles.banner}>
+          <span>{t(displayLang, "sample_banner")}</span>
+          {!seedDone ? (
+            <button
+              type="button"
+              className={styles.seedButton}
+              onClick={onSeedCatalogue}
+              disabled={seedBusy}
+            >
+              {seedBusy
+                ? t(displayLang, "seed_catalogue_loading")
+                : t(displayLang, "seed_catalogue_button")}
+            </button>
+          ) : null}
+          {seedNote ? <span className={styles.seedStatus}>{seedNote}</span> : null}
+        </div>
       ) : null}
       {audioPathActive && (
         <div className={styles.testBanner} role="status">

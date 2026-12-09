@@ -27,17 +27,9 @@
 
 ### Owner: one-time seed from the browser
 
-1. Open the **buyer page** on Vercel Preview (with `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`) **or** the Cursor published app (bound `DEMO_*` aliases still work).
-2. DevTools → Console → run once:
-
-```js
-fetch("/api/seed-catalogue", {
-  method: "POST",
-  headers: { "x-seed-catalogue": "once" },
-}).then((r) => r.json()).then(console.log);
-```
-
-3. Expect counts only, e.g. `{ ok: true, products_total: 84, demo_synthetic: 84, with_image_id: 84, … }`. Second call → `already_seeded: true`. Legacy `/api/demo/seed` returns 410.
+1. Open the **buyer page** on Vercel Preview (SSO ok) or the Cursor published app.
+2. On the SAMPLE banner, click **Load catalogue once** (no Console).
+3. Banner shows counts (e.g. 84 rows). Button hides after success. Legacy `/api/demo/seed` returns 410.
 
 ## Import check: PASS
 
